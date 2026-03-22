@@ -2326,14 +2326,22 @@ function Pomodoro({
 /* ══════════════════════════════════════════
    BROWSER
 ══════════════════════════════════════════ */
+
+/* ── Capacitor Browser helper（@capacitor/browser，支援 Capacitor 6）── */
+async function getCapacitorBrowser(){
+  try{
+    return window?.Capacitor?.Plugins?.Browser||null;
+  } catch{return null;}
+}
+
 function Browser(){
   const QUICK_SITES=[
-    {label:'🔍 Google',url:'https://www.google.com'},
-    {label:'▶ YouTube',url:'https://www.youtube.com'},
-    {label:'📖 Wikipedia',url:'https://zh.wikipedia.org'},
-    {label:'💻 GitHub',url:'https://github.com'},
-    {label:'🌤 天氣',url:'https://www.cwb.gov.tw'},
-    {label:'📰 HN',url:'https://news.ycombinator.com'},
+    {label:'🔍 Google',    url:'https://www.google.com'},
+    {label:'▶ YouTube',   url:'https://www.youtube.com'},
+    {label:'📖 Wikipedia', url:'https://zh.wikipedia.org'},
+    {label:'💻 GitHub',    url:'https://github.com'},
+    {label:'🌤 天氣',      url:'https://www.cwb.gov.tw'},
+    {label:'📰 HN',        url:'https://news.ycombinator.com'},
   ];
 
   const [inputUrl,setInputUrl]=useState('');
@@ -2345,9 +2353,48 @@ function Browser(){
   const [histIdx,setHistIdx]=useState(-1);
   const [bookmarks,setBookmarks]=useState(()=>DB.get('browserBookmarks',[]));
   const [showBookmarks,setShowBookmarks]=useState(false);
+
+  /* Capacitor Native WebView state */
+  const [nativeOpen,setNativeOpen]=useState(false); // native webview 是否開啟中
+
   const iframeRef=useRef(null);
   const loadTimerRef=useRef(null);
   const blockedTimerRef=useRef(null);
+  const iabRef=useRef(null); // 保留供未來 InAppBrowser 升級用
+
+  /* ── 環境偵測 ── */
+  const IS_ELECTRON=typeof window!=='undefined'&&!!window.electronAPI?.isElectron;
+  const IS_CAPACITOR=typeof window!=='undefined'&&!!(window.Capacitor?.isNative);
+
+  /* ── webview ref（Electron 專用）── */
+  const webviewRef=useRef(null);
+  useEffect(()=>{
+    if(!IS_ELECTRON||!webviewRef.current||!loadedUrl) return;
+    const wv=webviewRef.current;
+    const onStart=()=>startLoadAnim();
+    const onStop=()=>finishLoadAnim();
+    const onNav=(e)=>{setInputUrl(e.url); setLoadedUrl(e.url);};
+    const onFail=()=>{finishLoadAnim();};
+    wv.addEventListener('did-start-loading',onStart);
+    wv.addEventListener('did-stop-loading',onStop);
+    wv.addEventListener('did-navigate',onNav);
+    wv.addEventListener('did-navigate-in-page',onNav);
+    wv.addEventListener('did-fail-load',onFail);
+    return ()=>{
+      wv.removeEventListener('did-start-loading',onStart);
+      wv.removeEventListener('did-stop-loading',onStop);
+      wv.removeEventListener('did-navigate',onNav);
+      wv.removeEventListener('did-navigate-in-page',onNav);
+      wv.removeEventListener('did-fail-load',onFail);
+    };
+  },[loadedUrl,IS_ELECTRON]);
+
+  /* ── 清理 ── */
+  useEffect(()=>()=>{
+    clearInterval(loadTimerRef.current);
+    clearTimeout(blockedTimerRef.current);
+    /* @capacitor/browser 不需要手動關閉 */
+  },[]);
 
   const normalizeUrl=raw=>{
     const s=raw.trim();
@@ -2374,32 +2421,75 @@ function Browser(){
     setLoadPct(100);
     setTimeout(()=>{setLoading(false);setLoadPct(0);},400);
   };
-  useEffect(()=>()=>{clearInterval(loadTimerRef.current);clearTimeout(blockedTimerRef.current);},[]);
 
+  /* ── Capacitor Native 開啟（@capacitor/browser，Capacitor 6 相容）── */
+  const openNative=async(url)=>{
+    try{
+      const browser=await getCapacitorBrowser();
+      if(browser){
+        startLoadAnim();
+        await browser.open({
+          url,
+          presentationStyle:'fullscreen',
+          toolbarColor:'#0e0f11',
+        });
+        setLoadedUrl(url);
+        setInputUrl(url);
+        setNativeOpen(true);
+        /* 監聽關閉 */
+        browser.addListener('browserFinished',()=>{
+          setNativeOpen(false);
+          finishLoadAnim();
+        });
+        browser.addListener('browserPageLoaded',()=>{
+          finishLoadAnim();
+        });
+        /* 加入歷史 */
+        setHistory(prev=>{
+          const cut=prev.slice(0,histIdx+1);
+          const next=[...cut,url].slice(-50);
+          setHistIdx(next.length-1);
+          return next;
+        });
+      } else {
+        /* 最終 fallback */
+        window.open(url,'_blank');
+      }
+    } catch(err){
+      console.error('Browser open error:',err);
+      window.open(url,'_blank');
+    }
+  };
+
+  /* ── 主導航函式 ── */
   const navigate=url=>{
     const final=normalizeUrl(url);
     if(!final) return;
     setBlocked(false);
-    setInputUrl(final);
-    setLoadedUrl(final);
     setShowBookmarks(false);
+    setInputUrl(final);
+
+    if(IS_CAPACITOR){
+      /* 手機端 → Native WebView */
+      openNative(final);
+      return;
+    }
+
+    /* 桌面 Electron / PWA → loadedUrl 觸發 webview/iframe */
+    setLoadedUrl(final);
     startLoadAnim();
-    /* X-Frame-Options 無法被 onError 捕捉，用 timeout 偵測是否真的載入 */
-    clearTimeout(blockedTimerRef.current);
-    blockedTimerRef.current=setTimeout(()=>{
-      try{
-        /* 跨域存取 contentDocument 會丟 SecurityError，表示有載入（只是跨域） */
-        iframeRef.current?.contentDocument;
-      } catch(e){
-        /* SecurityError = 有載入，結束 loading 就好 */
-        finishLoadAnim(); return;
-      }
-      /* 可以讀到 document 但 body 是空的 → 被 X-Frame 擋掉 */
-      if(iframeRef.current?.contentDocument?.body?.innerHTML===''||
-         iframeRef.current?.contentDocument?.body==null){
-        finishLoadAnim(); setBlocked(true);
-      }
-    },8000);
+    if(!IS_ELECTRON){
+      /* iframe X-Frame 偵測 */
+      clearTimeout(blockedTimerRef.current);
+      blockedTimerRef.current=setTimeout(()=>{
+        try{ iframeRef.current?.contentDocument; }
+        catch(e){ finishLoadAnim(); return; }
+        if(iframeRef.current?.contentDocument?.body?.innerHTML===''||
+           iframeRef.current?.contentDocument?.body==null){
+          finishLoadAnim(); setBlocked(true);
+        }
+      },8000);
+    }
     setHistory(prev=>{
       const cut=prev.slice(0,histIdx+1);
       const next=[...cut,final].slice(-50);
@@ -2408,66 +2498,39 @@ function Browser(){
     });
   };
 
-  const onIframeLoad=()=>finishLoadAnim();
-  const onIframeError=()=>{finishLoadAnim();setBlocked(true);};
-  const onKeyDown=e=>{if(e.key==='Enter') navigate(inputUrl);};
-
-
-  /* ── 環境偵測 ── */
-  const IS_ELECTRON=typeof window!=='undefined'&&!!window.electronAPI?.isElectron;
-  const IS_CAPACITOR=typeof window!=='undefined'&&!!(window.Capacitor?.isNative);
-
-  /* ── webview ref（Electron 專用）── */
-  const webviewRef=useRef(null);
-  useEffect(()=>{
-    if(!IS_ELECTRON||!webviewRef.current||!loadedUrl) return;
-    const wv=webviewRef.current;
-    const onStart=()=>startLoadAnim();
-    const onStop=()=>finishLoadAnim();
-    const onNav=(e)=>{setInputUrl(e.url);};
-    const onFail=()=>{finishLoadAnim();};
-    wv.addEventListener('did-start-loading',onStart);
-    wv.addEventListener('did-stop-loading',onStop);
-    wv.addEventListener('did-navigate',onNav);
-    wv.addEventListener('did-navigate-in-page',onNav);
-    wv.addEventListener('did-fail-load',onFail);
-    return ()=>{
-      wv.removeEventListener('did-start-loading',onStart);
-      wv.removeEventListener('did-stop-loading',onStop);
-      wv.removeEventListener('did-navigate',onNav);
-      wv.removeEventListener('did-navigate-in-page',onNav);
-      wv.removeEventListener('did-fail-load',onFail);
-    };
-  },[loadedUrl,IS_ELECTRON]);
-
-  /* Electron webview 的導航控制 */
-  const wvBack=()=>webviewRef.current?.goBack();
-  const wvForward=()=>webviewRef.current?.goForward();
-  const wvReload=()=>webviewRef.current?.reload();
-
-  /* 覆蓋導航函式：Electron 直接操控 webview */
+  /* ── Electron / iframe 導航控制 ── */
   const goBack=()=>{
-    if(IS_ELECTRON&&webviewRef.current){wvBack();setHistIdx(i=>Math.max(0,i-1));return;}
+    if(IS_ELECTRON&&webviewRef.current){webviewRef.current.goBack();setHistIdx(i=>Math.max(0,i-1));return;}
+    /* @capacitor/inappbrowser 官方版沒有 goBack，只能關閉後重開 */
     if(histIdx<=0) return;
     const prev=history[histIdx-1];
     setHistIdx(i=>i-1);
-    setBlocked(false); setInputUrl(prev); setLoadedUrl(prev); startLoadAnim();
+    setBlocked(false); setInputUrl(prev); setLoadedUrl(prev);
+    if(IS_CAPACITOR){ openNative(prev); return; }
+    startLoadAnim();
   };
   const goForward=()=>{
-    if(IS_ELECTRON&&webviewRef.current){wvForward();setHistIdx(i=>Math.min(history.length-1,i+1));return;}
+    if(IS_ELECTRON&&webviewRef.current){webviewRef.current.goForward();setHistIdx(i=>Math.min(history.length-1,i+1));return;}
     if(histIdx>=history.length-1) return;
     const next=history[histIdx+1];
     setHistIdx(i=>i+1);
-    setBlocked(false); setInputUrl(next); setLoadedUrl(next); startLoadAnim();
+    setBlocked(false); setInputUrl(next); setLoadedUrl(next);
+    if(IS_CAPACITOR){ openNative(next); return; }
+    startLoadAnim();
   };
   const reload=()=>{
-    if(IS_ELECTRON&&webviewRef.current){wvReload();startLoadAnim();return;}
+    if(IS_ELECTRON&&webviewRef.current){webviewRef.current.reload();startLoadAnim();return;}
+    if(IS_CAPACITOR&&loadedUrl){openNative(loadedUrl);return;}
     if(!loadedUrl) return;
     setBlocked(false); setLoadedUrl(''); startLoadAnim();
     setTimeout(()=>setLoadedUrl(loadedUrl),50);
   };
 
-  /* 書籤 */
+  const onIframeLoad=()=>finishLoadAnim();
+  const onIframeError=()=>{finishLoadAnim();setBlocked(true);};
+  const onKeyDown=e=>{if(e.key==='Enter') navigate(inputUrl);};
+
+  /* ── 書籤 ── */
   const addBookmark=()=>{
     if(!loadedUrl||bookmarks.find(b=>b.url===loadedUrl)) return;
     const updated=[{url:loadedUrl,title:loadedUrl.replace(/^https?:\/\//,'').slice(0,30)},...bookmarks].slice(0,20);
@@ -2482,16 +2545,14 @@ function Browser(){
   const canBack=histIdx>0;
   const canFwd=histIdx<history.length-1;
   const SANDBOX='allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation';
-
-  /* 小圖示按鈕 */
   const NavBtn=({disabled,onClick,children,title})=>
     h('button',{className:'browser-nav-btn',disabled,onClick,title},children);
 
-  /* ── 渲染：三層自動切換 ── */
+  /* ── renderViewport：三層自動切換 ── */
   const renderViewport=()=>{
     if(!loadedUrl) return null;
 
-    /* 1. Electron → <webview>（繞過所有 X-Frame 限制）*/
+    /* 1. Electron → <webview> */
     if(IS_ELECTRON){
       return h('webview',{
         ref:webviewRef,
@@ -2499,18 +2560,32 @@ function Browser(){
         src:loadedUrl,
         allowpopups:'true',
         useragent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        /* webview 必須 absolute fill，className 對 Electron 自訂元素無效 */
         style:{
-          position:'absolute',
-          top:0,left:0,right:0,bottom:0,
-          width:'100%',height:'100%',
-          border:'none',display:'flex',
-          background:'#fff',
+          position:'absolute',top:0,left:0,right:0,bottom:0,
+          width:'100%',height:'100%',border:'none',display:'flex',background:'#fff',
         },
       });
     }
 
-    /* 2. 被封鎖提示（iframe 模式才會出現）*/
+    /* 2. Capacitor → Native WebView（顯示狀態卡片，實際 WebView 由 plugin 管理）*/
+    if(IS_CAPACITOR){
+      return h('div',{className:'browser-blocked'},
+        nativeOpen
+          ? h('div',null,
+              h('div',{className:'browser-blocked-icon'},'📱'),
+              h('div',{className:'browser-blocked-title'},'Native WebView 開啟中'),
+              h('div',{className:'browser-blocked-msg'},loadedUrl),
+              h('button',{className:'browser-blocked-link',style:{cursor:'pointer',marginTop:'8px'},onClick:()=>{if(iabRef.current){try{iabRef.current.close();}catch(e){}} setNativeOpen(false);}},'關閉')
+            )
+          : h('div',null,
+              h('div',{className:'browser-blocked-icon'},'🌐'),
+              h('div',{className:'browser-blocked-title'},'準備開啟 Native WebView'),
+              h('button',{className:'browser-blocked-link',style:{cursor:'pointer',marginTop:'8px'},onClick:()=>openNative(loadedUrl)},'重新開啟')
+            )
+      );
+    }
+
+    /* 3. iframe：被封鎖提示 */
     if(blocked){
       return h('div',{className:'browser-blocked'},
         h('div',{className:'browser-blocked-icon'},'🚫'),
@@ -2518,12 +2593,12 @@ function Browser(){
         h('div',{className:'browser-blocked-msg'},'該網站設定了 X-Frame-Options 或 CSP，拒絕 iframe 嵌入。'),
         h('div',{style:{display:'flex',gap:'10px',flexWrap:'wrap',justifyContent:'center',marginTop:'8px'}},
           h('a',{className:'browser-blocked-link',href:loadedUrl,target:'_blank',rel:'noopener noreferrer'},'在瀏覽器中開啟 ↗'),
-          h('button',{className:'browser-blocked-link',style:{border:'1px solid var(--border)',background:'var(--surface2)',cursor:'pointer'},onClick:()=>{setBlocked(false);setLoadedUrl('');}}, '返回首頁')
+          h('button',{className:'browser-blocked-link',style:{border:'1px solid var(--border)',background:'var(--surface2)',cursor:'pointer'},onClick:()=>{setBlocked(false);setLoadedUrl('');}},'返回首頁')
         )
       );
     }
 
-    /* 3. PWA / 網頁版 → <iframe> */
+    /* 4. PWA → <iframe> */
     return h('iframe',{
       ref:iframeRef,
       key:loadedUrl,
@@ -2537,10 +2612,12 @@ function Browser(){
     });
   };
 
+  const modeLabel=IS_ELECTRON?'Electron WebView':IS_CAPACITOR?'Native WebView':'iframe 模式';
+
   return h('div',null,
     h('div',{className:'page-header'},
       h('div',{className:'section-title'},'瀏覽器'),
-      h('div',{className:'section-meta'},IS_ELECTRON?'Electron WebView':IS_CAPACITOR?'Native WebView':'iframe 模式')
+      h('div',{className:'section-meta'},modeLabel)
     ),
     h('div',{className:'browser-wrap'},
       /* ── 工具列 ── */
@@ -2590,7 +2667,7 @@ function Browser(){
         )
       ),
 
-      /* ── 書籤下拉列 ── */
+      /* ── 書籤列 ── */
       showBookmarks&&h('div',{className:'browser-bookmark-bar'},
         bookmarks.length===0
           ? h('div',{style:{fontSize:'12px',color:'var(--text3)',padding:'8px 12px'}},'尚無書籤，點 ☆ 加入')
@@ -2613,18 +2690,17 @@ function Browser(){
         !loadedUrl&&h('div',{className:'browser-blocked'},
           h('div',{className:'browser-blocked-icon'},'🌐'),
           h('div',{className:'browser-blocked-title'},'OmniFlow 瀏覽器'),
-          h('div',{className:'browser-blocked-msg'},'在上方輸入網址或搜尋關鍵字，按 Enter 或「前往」'),
-          IS_ELECTRON
-            ? h('div',{className:'browser-blocked-msg',style:{fontSize:'11px',color:'var(--accent)',marginTop:'4px'}},'✅ Electron WebView 模式：支援所有網站')
-            : h('div',{className:'browser-blocked-msg',style:{fontSize:'11px',color:'var(--text3)',marginTop:'4px'}},'⚠️ 部分網站因 X-Frame-Options 限制無法嵌入')
+          h('div',{className:'browser-blocked-msg'},'輸入網址或搜尋關鍵字，按 Enter 或「前往」'),
+          IS_ELECTRON&&h('div',{style:{fontSize:'11px',color:'var(--accent)',marginTop:'4px'}},'✅ Electron WebView 模式：支援所有網站'),
+          IS_CAPACITOR&&h('div',{style:{fontSize:'11px',color:'var(--accent)',marginTop:'4px'}},'✅ Native WebView 模式：支援所有網站'),
+          !IS_ELECTRON&&!IS_CAPACITOR&&h('div',{style:{fontSize:'11px',color:'var(--text3)',marginTop:'4px'}},'⚠️ 部分網站因 X-Frame-Options 限制無法嵌入')
         ),
         renderViewport(),
-        loadedUrl&&!blocked&&h('div',{className:'browser-status'},loadedUrl)
+        loadedUrl&&!blocked&&!IS_CAPACITOR&&h('div',{className:'browser-status'},loadedUrl)
       )
     )
   );
 }
-
 
 function Calculator(){
   const [expr,setExpr]=useState('');       // 顯示在上方的算式
