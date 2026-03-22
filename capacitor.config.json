@@ -6,7 +6,7 @@
   "server": {
     "androidScheme": "https",
     "iosScheme": "https",
-    "allowNavigation": []
+    "allowNavigation": ["*"]
   },
   "android": {
     "allowMixedContent": false,
@@ -20,6 +20,14 @@
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 0
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_launcher",
+      "iconColor": "#c8f264",
+      "sound": "default"
+    },
+    "InAppBrowser": {
+      "backgroundColor": "#0e0f11"
     }
   }
 }

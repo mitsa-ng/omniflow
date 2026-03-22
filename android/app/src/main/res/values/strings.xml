@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">OmniFlow</string>
+    <string name="title_activity_main">OmniFlow</string>
+    <string name="package_name">com.omniflow.app</string>
+    <string name="custom_url_scheme">com.omniflow.app</string>
+</resources>
