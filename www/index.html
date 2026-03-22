@@ -431,7 +431,150 @@ textarea.form-input{resize:vertical;min-height:100px;line-height:1.6;}
 }
 
 
-.empty-state{text-align:center;padding:44px 20px;color:var(--text3);}
+/* ══════════════════════════════════════════
+   CLOCK & POMODORO CSS
+══════════════════════════════════════════ */
+/* ── 時鐘主顯示 ── */
+.clock-page{display:flex;flex-direction:column;align-items:center;gap:0;}
+.clock-tabs{display:flex;gap:6px;margin-bottom:24px;align-self:stretch;justify-content:center;}
+.clock-tab-btn{
+  padding:8px 22px;border-radius:20px;border:1px solid var(--border);
+  background:transparent;color:var(--text2);
+  font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s;
+}
+.clock-tab-btn.active{background:rgba(var(--accent-rgb),0.12);border-color:var(--accent);color:var(--accent);}
+
+/* ── 數位時鐘 ── */
+.digital-clock-wrap{
+  display:flex;flex-direction:column;align-items:center;
+  gap:8px;padding:32px 0 24px;
+}
+.digital-time{
+  font-family:'DM Mono',monospace;font-size:72px;font-weight:400;
+  letter-spacing:4px;color:var(--text);line-height:1;
+  text-shadow:0 0 40px rgba(var(--accent-rgb),0.15);
+}
+@media(min-width:500px){.digital-time{font-size:96px;letter-spacing:6px;}}
+.digital-seconds{
+  font-family:'DM Mono',monospace;font-size:32px;font-weight:300;
+  color:var(--accent);letter-spacing:2px;
+}
+.digital-date{
+  font-size:14px;color:var(--text2);letter-spacing:1px;margin-top:4px;
+}
+.digital-dow{
+  font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  color:var(--text3);margin-top:2px;
+}
+
+/* ── 類比時鐘 ── */
+.analog-wrap{
+  display:flex;flex-direction:column;align-items:center;gap:20px;
+  padding:20px 0;
+}
+.analog-clock{position:relative;}
+.analog-clock svg{filter:drop-shadow(0 0 24px rgba(var(--accent-rgb),0.2));}
+.clock-face-bg{fill:var(--surface2);stroke:var(--border);stroke-width:1.5;}
+.clock-rim{fill:none;stroke:var(--border);stroke-width:0.5;}
+.hour-mark{stroke:var(--text3);stroke-width:2;stroke-linecap:round;}
+.min-mark{stroke:var(--border);stroke-width:1;stroke-linecap:round;}
+.hand-hour{stroke:var(--text);stroke-width:5;stroke-linecap:round;transform-origin:center;transition:transform 0.5s cubic-bezier(0.4,2.08,0.55,0.44);}
+.hand-min{stroke:var(--text);stroke-width:3;stroke-linecap:round;transform-origin:center;transition:transform 0.5s cubic-bezier(0.4,2.08,0.55,0.44);}
+.hand-sec{stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;transform-origin:center;transition:transform 0.1s linear;}
+.clock-center{fill:var(--accent);}
+.clock-center-inner{fill:var(--bg,#0e0f11);}
+
+/* ── 番茄鐘 ── */
+.pomodoro-wrap{
+  display:flex;flex-direction:column;align-items:center;
+  gap:20px;padding:16px 0;width:100%;max-width:380px;margin:0 auto;
+}
+.pomo-mode-tabs{display:flex;gap:6px;background:var(--surface2);padding:4px;border-radius:14px;border:1px solid var(--border);}
+.pomo-mode-btn{
+  flex:1;padding:8px 12px;border-radius:10px;border:none;
+  background:transparent;color:var(--text2);
+  font-family:'Syne',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:0.5px;cursor:pointer;transition:all 0.15s;white-space:nowrap;
+}
+.pomo-mode-btn.active{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,0.3);}
+
+/* 圓形進度圈 */
+.pomo-ring-wrap{position:relative;display:flex;align-items:center;justify-content:center;}
+.pomo-ring-svg{transform:rotate(-90deg);}
+.pomo-ring-bg{fill:none;stroke:var(--border);stroke-width:8;}
+.pomo-ring-progress{fill:none;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 0.5s ease,stroke 0.3s;}
+.pomo-ring-center{
+  position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+}
+.pomo-time-display{
+  font-family:'DM Mono',monospace;font-size:52px;font-weight:700;
+  line-height:1;color:var(--text);letter-spacing:1px;
+}
+.pomo-mode-label{
+  font-size:11px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--text2);
+}
+.pomo-session-count{
+  font-size:11px;color:var(--text3);
+  font-family:'DM Mono',monospace;letter-spacing:0.5px;
+}
+
+/* 控制按鈕 */
+.pomo-controls{display:flex;align-items:center;gap:12px;}
+.pomo-btn-main{
+  width:64px;height:64px;border-radius:50%;border:none;
+  background:var(--accent);color:var(--accent-fg);
+  font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 20px rgba(var(--accent-rgb),0.4);
+  transition:transform 0.12s,opacity 0.15s;
+}
+.pomo-btn-main:active{transform:scale(0.93);}
+.pomo-btn-side{
+  width:44px;height:44px;border-radius:50%;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text2);
+  font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all 0.15s;
+}
+.pomo-btn-side:hover{border-color:var(--accent);color:var(--accent);}
+
+/* 番茄鐘設定 */
+.pomo-settings-card{
+  width:100%;background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;padding:16px;
+}
+.pomo-setting-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 0;border-bottom:1px solid var(--border);
+}
+.pomo-setting-row:last-child{border-bottom:none;}
+.pomo-setting-label{font-size:13px;font-weight:600;color:var(--text);}
+.pomo-setting-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+.pomo-setting-ctrl{display:flex;align-items:center;gap:8px;}
+.pomo-num-btn{
+  width:30px;height:30px;border-radius:8px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text);font-size:16px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.12s;
+}
+.pomo-num-btn:hover{border-color:var(--accent);color:var(--accent);}
+.pomo-num-val{font-family:'DM Mono',monospace;font-size:15px;font-weight:700;min-width:28px;text-align:center;}
+
+/* 番茄紀錄 */
+.pomo-dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
+.pomo-dot{width:12px;height:12px;border-radius:50%;background:var(--border);}
+.pomo-dot.done{background:var(--accent);}
+.pomo-dot.current{background:var(--accent);animation:pulse-dot 1s ease-in-out infinite;}
+@keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.6;transform:scale(1.2)}}
+
+.pomo-history{width:100%;margin-top:4px;}
+.pomo-history-item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 12px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;margin-bottom:6px;font-size:12px;
+}
+.pomo-history-mode{font-weight:700;color:var(--accent);}
+.pomo-history-time{color:var(--text3);font-family:'DM Mono',monospace;}
+
+
 .empty-state .emoji{font-size:44px;margin-bottom:12px;font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;}
 .empty-state p{font-size:14px;line-height:1.6;}
 select.form-input option{background:var(--surface2);}
@@ -507,9 +650,10 @@ const ALL_MODULES=[
   {id:'notes',label:'筆記',icon:'edit'},
   {id:'wheel',label:'轉盤',icon:'disc'},
   {id:'calc',label:'計算機',icon:'calc'},
+  {id:'clock',label:'時鐘',icon:'clock'},
   {id:'settings',label:'設定',icon:'gear'},
 ];
-const DEFAULT_NAV_ORDER=['dashboard','accounting','schedule','todo','notes','wheel','calc','settings'];
+const DEFAULT_NAV_ORDER=['dashboard','accounting','schedule','todo','notes','wheel','calc','clock','settings'];
 
 /* ── SVG Icons ── */
 const SVG_PATHS={
@@ -525,6 +669,7 @@ const SVG_PATHS={
   plus:[{tag:'line',x1:'12',y1:'5',x2:'12',y2:'19'},{tag:'line',x1:'5',y1:'12',x2:'19',y2:'12'}],
   drag:[{tag:'line',x1:'8',y1:'6',x2:'16',y2:'6'},{tag:'line',x1:'8',y1:'12',x2:'16',y2:'12'},{tag:'line',x1:'8',y1:'18',x2:'16',y2:'18'}],
   calc:[{tag:'rect',x:'4',y:'2',width:'16',height:'20',rx:'2'},{tag:'line',x1:'8',y1:'6',x2:'16',y2:'6'},{tag:'line',x1:'8',y1:'10',x2:'10',y2:'10'},{tag:'line',x1:'14',y1:'10',x2:'16',y2:'10'},{tag:'line',x1:'8',y1:'14',x2:'10',y2:'14'},{tag:'line',x1:'14',y1:'14',x2:'16',y2:'14'},{tag:'line',x1:'8',y1:'18',x2:'10',y2:'18'},{tag:'line',x1:'14',y1:'18',x2:'16',y2:'18'}],
+  clock:[{tag:'circle',cx:'12',cy:'12',r:'10'},{tag:'polyline',points:'12 6 12 12 16 14'}],
 };
 const Ic=({d,size=20,color})=>h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:color||'currentColor',strokeWidth:'2',strokeLinecap:'round',strokeLinejoin:'round',style:{width:size,height:size,flexShrink:0}},
   ...(Array.isArray(d)?d:[d]).map((p,i)=>h(p.tag,{key:i,...p}))
@@ -559,6 +704,34 @@ function App(){
   });
   const [alarmMsg,setAlarmMsg]=useState(null);
   const [showMore,setShowMore]=useState(false);
+  const [bossMode,setBossMode]=useState(()=>DB.get('bossMode',false));
+  const toggleBossMode=()=>{ const v=!bossMode; setBossMode(v); DB.set('bossMode',v); };
+
+  /* ── 番茄鐘持久狀態（提升到 App，避免切 tab 重置）── */
+  const initPomoSettings=()=>DB.get('pomoSettings',{work:25,short:5,long:15,rounds:4});
+  const [pomoSettings,setPomoSettings]=useState(initPomoSettings);
+  const [pomoMode,setPomoMode]=useState('work');
+  const [pomoRunning,setPomoRunning]=useState(false);
+  const [pomoTimeLeft,setPomoTimeLeft]=useState(()=>initPomoSettings().work*60);
+  const [pomoRound,setPomoRound]=useState(1);
+  const [pomoCompleted,setPomoCompleted]=useState(0);
+  const [pomoHistory,setPomoHistory]=useState(()=>DB.get('pomoHistory',[]));
+  /* 執行時 ref：interval 和狀態鏡像 */
+  const pomoTickRef=useRef(null);
+  const pomoStateRef=useRef({
+    mode:'work', running:false,
+    timeLeft:initPomoSettings().work*60,
+    completedRounds:0, settings:initPomoSettings(), history:[]
+  });
+  /* 同步 state → ref */
+  useEffect(()=>{pomoStateRef.current.mode=pomoMode;},[pomoMode]);
+  useEffect(()=>{pomoStateRef.current.running=pomoRunning;},[pomoRunning]);
+  useEffect(()=>{pomoStateRef.current.timeLeft=pomoTimeLeft;},[pomoTimeLeft]);
+  useEffect(()=>{pomoStateRef.current.completedRounds=pomoCompleted;},[pomoCompleted]);
+  useEffect(()=>{pomoStateRef.current.settings=pomoSettings;},[pomoSettings]);
+  useEffect(()=>{pomoStateRef.current.history=pomoHistory;},[pomoHistory]);
+  /* App unmount 時清理 */
+  useEffect(()=>()=>clearInterval(pomoTickRef.current),[]);
 
   /* Apply theme to DOM */
   useEffect(()=>{
@@ -637,12 +810,13 @@ function App(){
        slot 4   → 更多 button (opens drawer with remaining items)
        slot 5   → 設定 (always fixed)
   */
-  const visibleNav=navOrder.map(id=>ALL_MODULES.find(m=>m.id===id)).filter(Boolean);
+  const visibleNav=navOrder.map(id=>ALL_MODULES.find(m=>m.id===id)).filter(Boolean)
+    .map(m=>m.id==='schedule'?{...m,label:bossMode?'工作表':'課表'}:m);
   const nonSettings=visibleNav.filter(m=>m.id!=='settings');
   const mobileMain=nonSettings.slice(0,4);
   const moreItems=nonSettings.slice(4);
   const settingsMod=ALL_MODULES.find(m=>m.id==='settings');
-  const MOD_EMOJI={dashboard:'🏠',accounting:'💳',schedule:'📅',todo:'✅',notes:'📝',wheel:'🎯',calc:'🔢',settings:'⚙️'};
+  const MOD_EMOJI={dashboard:'🏠',accounting:'💳',schedule:'📅',todo:'✅',notes:'📝',wheel:'🎯',calc:'🔢',clock:'🕐',settings:'⚙️'};
 
   const goTo=id=>{setTab(id);setShowMore(false);};
 
@@ -670,14 +844,24 @@ function App(){
         h('div',{style:{fontFamily:'DM Mono,monospace',fontSize:'11px',color:'var(--text3)',padding:'0 12px'}},clockFull)
       ),
       h('main',{className:'content'},
-        tab==='dashboard' && h(Dashboard,{setTab}),
+        tab==='dashboard' && h(Dashboard,{setTab,bossMode}),
         tab==='accounting' && h(Accounting),
-        tab==='schedule'   && h(Schedule),
+        tab==='schedule'   && h(Schedule,{bossMode}),
         tab==='todo'       && h(Todo),
         tab==='notes'      && h(Notes),
         tab==='wheel'      && h(Wheel),
         tab==='calc'       && h(Calculator),
-        tab==='settings'   && h(Settings,{theme,changeTheme,customTheme,updateCustomTheme,navOrder,updateNavOrder}),
+        tab==='clock'      && h(ClockPomodoro,{
+          pomoSettings,setPomoSettings,
+          pomoMode,setPomoMode,
+          pomoRunning,setPomoRunning,
+          pomoTimeLeft,setPomoTimeLeft,
+          pomoRound,setPomoRound,
+          pomoCompleted,setPomoCompleted,
+          pomoHistory,setPomoHistory,
+          pomoTickRef,pomoStateRef,
+        }),
+        tab==='settings'   && h(Settings,{theme,changeTheme,customTheme,updateCustomTheme,navOrder,updateNavOrder,bossMode,toggleBossMode}),
       )
     ),
 
@@ -735,7 +919,7 @@ function App(){
 /* ══════════════════════════════════════════
    DASHBOARD
 ══════════════════════════════════════════ */
-function Dashboard({setTab}){
+function Dashboard({setTab,bossMode}){
   const txns=DB.get('transactions',[]);
   const todos=DB.get('todos',[]);
   const events=DB.get('events',[]);
@@ -820,9 +1004,9 @@ function Dashboard({setTab}){
     /* ── 今日課表 + 最近記帳 ── */
     h('div',{className:'dash-cols'},
       h('div',{className:'card'},
-        h('div',{className:'card-title'},`今日課表 — 週${DAYS[todayDow]}`),
+        h('div',{className:'card-title'},`今日${bossMode?'工作表':'課表'} — 週${DAYS[todayDow]}`),
         todayEvs.length===0
-          ? h('div',{style:{color:'var(--text3)',fontSize:'13px',textAlign:'center',padding:'10px 0'}},'今天沒有課程 🎉')
+          ? h('div',{style:{color:'var(--text3)',fontSize:'13px',textAlign:'center',padding:'10px 0'}},`今天沒有${bossMode?'工作':'課程'} 🎉`)
           : todayEvs.map(e=>h('div',{key:e.id,className:'event-item'},
               h('div',{className:'event-dot',style:{background:e.color}}),
               h('div',{className:'event-info'},
@@ -964,7 +1148,7 @@ function Accounting(){
 /* ══════════════════════════════════════════
    SCHEDULE (with alarm)
 ══════════════════════════════════════════ */
-function Schedule(){
+function Schedule({bossMode}){
   const [events,setEvents]=useState(()=>DB.get('events',[]));
   const [selDay,setSelDay]=useState(new Date().getDay());
   const [showModal,setShowModal]=useState(false);
@@ -981,7 +1165,7 @@ function Schedule(){
   const del=id=>{const u=events.filter(e=>e.id!==id);setEvents(u);DB.set('events',u);};
   const dayEvs=events.filter(e=>e.dayOfWeek===selDay).sort((a,b)=>a.startTime.localeCompare(b.startTime));
   return h('div',null,
-    h('div',{className:'page-header'},h('div',{className:'section-title'},'週課表'),h('div',{className:'section-meta'},`${events.length} 個課程`)),
+    h('div',{className:'page-header'},h('div',{className:'section-title'},bossMode?'工作表':'週課表'),h('div',{className:'section-meta'},`${events.length} 個${bossMode?'工作':'課程'}`)),
     h('div',{className:'week-strip'},[0,1,2,3,4,5,6].map(dow=>
       h('div',{key:dow,className:`day-chip ${selDay===dow?'active':''}`,onClick:()=>setSelDay(dow)},
         h('div',{className:'dn'},DAYS[dow]),
@@ -990,7 +1174,7 @@ function Schedule(){
       )
     )),
     dayEvs.length===0
-      ? h('div',{className:'empty-state'},h('div',{className:'emoji'},'📅'),h('p',null,'這天沒有課程，點 + 新增'))
+      ? h('div',{className:'empty-state'},h('div',{className:'emoji'},'📅'),h('p',null,`這天沒有${bossMode?'工作':'課程'}，點 + 新增`))
       : dayEvs.map(e=>h('div',{key:e.id,className:'sched-item'},
           h('div',{className:'sched-bar',style:{background:e.color}}),
           h('div',{className:'sched-info'},
@@ -1005,7 +1189,7 @@ function Schedule(){
     h('button',{className:'fab',onClick:()=>{setShowModal(true);setForm(p=>({...p,dayOfWeek:selDay}));}},'+'),
     showModal&&h('div',{className:'modal-overlay',onClick:e=>e.target===e.currentTarget&&setShowModal(false)},
       h('div',{className:'modal'},
-        h('div',{className:'modal-title'},'新增課程'),
+        h('div',{className:'modal-title'},`新增${bossMode?'工作':'課程'}`),
         h('div',{className:'form-group'},h('label',{className:'form-label'},'課程名稱'),h('input',{className:'form-input',type:'text',placeholder:'例：微積分',value:form.title,onChange:e=>ff('title',e.target.value)})),
         h('div',{className:'form-group'},h('label',{className:'form-label'},'星期'),
           h('select',{className:'form-input',value:form.dayOfWeek,onChange:e=>ff('dayOfWeek',parseInt(e.target.value))},[0,1,2,3,4,5,6].map(d=>h('option',{key:d,value:d},`週${DAYS[d]}`)))
@@ -1299,7 +1483,7 @@ function Wheel(){
 /* ══════════════════════════════════════════
    SETTINGS
 ══════════════════════════════════════════ */
-function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,updateNavOrder}){
+function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,updateNavOrder,bossMode,toggleBossMode}){
   const [confirm,setConfirm]=useState(false);
   const [dragIdx,setDragIdx]=useState(null);
   const [dragOverIdx,setDragOverIdx]=useState(null);
@@ -1377,15 +1561,17 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
     {lbl:'筆記',val:(importPreview.data.notes||[]).length},
   ]:[];
 
-  /* Drag & drop for nav order */
-  const onDragStart=i=>setDragIdx(i);
-  const onDragOver=(e,i)=>{e.preventDefault();setDragOverIdx(i);};
+  /* Drag & drop for nav order — 設定永遠固定在最後，不參與拖曳 */
+  const isSettings=id=>id==='settings';
+  const onDragStart=i=>{ if(isSettings(navOrder[i])) return; setDragIdx(i); };
+  const onDragOver=(e,i)=>{ e.preventDefault(); if(!isSettings(navOrder[i])) setDragOverIdx(i); };
   const onDrop=(e,i)=>{
     e.preventDefault();
-    if(dragIdx===null||dragIdx===i) return;
-    const arr=[...navOrder];
-    const [moved]=arr.splice(dragIdx,1);arr.splice(i,0,moved);
-    updateNavOrder(arr);setDragIdx(null);setDragOverIdx(null);
+    if(dragIdx===null||dragIdx===i||isSettings(navOrder[i])||isSettings(navOrder[dragIdx])) return;
+    const arr=navOrder.filter(id=>id!=='settings'); // 先排除設定
+    const [moved]=arr.splice(dragIdx,1); arr.splice(i,0,moved);
+    updateNavOrder([...arr,'settings']);             // 設定永遠加回最後
+    setDragIdx(null); setDragOverIdx(null);
   };
   const onDragEnd=()=>{setDragIdx(null);setDragOverIdx(null);};
 
@@ -1450,27 +1636,76 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
       )
     ),
 
+    /* ── 牛馬模式 ── */
+    h('div',{className:'settings-section'},
+      h('div',{className:'settings-section-title'},'個人化'),
+      h('div',{className:'card'},
+        h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'16px'}},
+          h('div',null,
+            h('div',{style:{display:'flex',alignItems:'center',gap:'8px',marginBottom:'4px'}},
+              h('span',{style:{fontSize:'18px',fontFamily:'Segoe UI Emoji,sans-serif'}},'🐂'),
+              h('span',{style:{fontSize:'14px',fontWeight:'700',color:'var(--text)'}},'牛馬模式')
+            ),
+            h('div',{style:{fontSize:'12px',color:'var(--text3)',lineHeight:'1.5'}},
+              bossMode
+                ? '已開啟：「課表」→「工作表」，努力打工中 🔥'
+                : '關閉中：一般課表模式'
+            )
+          ),
+          /* Toggle switch */
+          h('div',{
+            onClick:toggleBossMode,
+            style:{
+              width:'52px',height:'28px',borderRadius:'14px',
+              background:bossMode?'var(--accent)':'var(--border)',
+              position:'relative',cursor:'pointer',flexShrink:0,
+              transition:'background 0.25s',
+            }
+          },
+            h('div',{style:{
+              position:'absolute',
+              top:'3px',
+              left:bossMode?'27px':'3px',
+              width:'22px',height:'22px',borderRadius:'50%',
+              background:bossMode?'var(--accent-fg)':'var(--text)',
+              transition:'left 0.25s',
+              boxShadow:'0 1px 4px rgba(0,0,0,0.3)',
+            }})
+          )
+        )
+      )
+    ),
+
     /* ── Nav order ── */
     h('div',{className:'settings-section'},
       h('div',{className:'settings-section-title'},'功能顯示排序'),
-      h('div',{className:'hint',style:{marginBottom:'12px'}},'拖曳調整側邊欄與底部導航列的順序（手機最多顯示前 6 項）'),
+      h('div',{className:'hint',style:{marginBottom:'12px'}},'拖曳調整順序；手機底部導覽列顯示位置 1–4，其餘進入「更多」'),
       navOrder.map((id,i)=>{
         const mod=ALL_MODULES.find(m=>m.id===id); if(!mod) return null;
+        const locked=id==='settings';
+        const MOD_ICON_MAP={home:'🏠',wallet:'💳',cal:'📅',check:'✅',edit:'📝',disc:'🎯',calc:'🔢',clock:'🕐',gear:'⚙️'};
+        /* 位置標籤：1–4 顯示，5 顯示「更多」，設定不顯示 */
+        const posLabel=locked?'':(i<=3?`位置 ${i+1}`:i===4?'更多':'');
+        const posColor=locked?'':i<=3?'var(--accent)':'var(--text3)';
         return h('div',{
           key:id,
           className:`nav-order-item ${dragIdx===i?'dragging':''} ${dragOverIdx===i&&dragIdx!==i?'drag-over':''}`,
-          draggable:true,
+          draggable:!locked,
           onDragStart:()=>onDragStart(i),
           onDragOver:e=>onDragOver(e,i),
           onDrop:e=>onDrop(e,i),
           onDragEnd:onDragEnd,
+          style:locked?{cursor:'default',opacity:0.6}:{},
         },
-          h('div',{className:'nav-order-handle'},Ic({d:SVG_PATHS.drag,size:18})),
-          h('div',{style:{fontSize:'16px',fontFamily:'Segoe UI Emoji,sans-serif'}},
-            mod.icon==='home'?'🏠':mod.icon==='wallet'?'💳':mod.icon==='cal'?'📅':mod.icon==='check'?'✅':mod.icon==='edit'?'📝':mod.icon==='disc'?'🎯':'⚙️'
+          /* 拖曳把手：設定顯示鎖定圖示 */
+          locked
+            ? h('div',{style:{color:'var(--text3)',width:18,height:18,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center',fontSize:'14px'}},'🔒')
+            : h('div',{className:'nav-order-handle'},Ic({d:SVG_PATHS.drag,size:18})),
+          h('div',{style:{fontSize:'16px',fontFamily:'Segoe UI Emoji,sans-serif',flexShrink:0}},
+            MOD_ICON_MAP[mod.icon]||'📌'
           ),
           h('div',{className:'nav-order-label'},mod.label),
-          h('div',{style:{fontSize:'11px',color:'var(--text3)'}},i<6?`位置 ${i+1}`:''),
+          posLabel&&h('div',{style:{fontSize:'11px',fontWeight:'700',color:posColor,flexShrink:0}},posLabel),
         );
       })
     ),
@@ -1561,8 +1796,374 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
 }
 
 /* ══════════════════════════════════════════
-   CALCULATOR
+   CLOCK & POMODORO
 ══════════════════════════════════════════ */
+function ClockPomodoro({
+  pomoSettings,setPomoSettings,
+  pomoMode,setPomoMode,
+  pomoRunning,setPomoRunning,
+  pomoTimeLeft,setPomoTimeLeft,
+  pomoRound,setPomoRound,
+  pomoCompleted,setPomoCompleted,
+  pomoHistory,setPomoHistory,
+  pomoTickRef,pomoStateRef,
+}){
+  const [clockTab,setClockTab]=useState('digital'); // digital | analog | pomodoro
+  const [now,setNow]=useState(new Date());
+
+  /* 時鐘每秒更新 */
+  useEffect(()=>{
+    const id=setInterval(()=>setNow(new Date()),1000);
+    return ()=>clearInterval(id);
+  },[]);
+
+  return h('div',null,
+    h('div',{className:'page-header'},
+      h('div',{className:'section-title'},'時鐘'),
+      h('div',{className:'section-meta'},now.toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric'}))
+    ),
+    h('div',{className:'clock-tabs'},
+      [['digital','數位'],['analog','類比'],['pomodoro','番茄鐘']].map(([id,label])=>
+        h('button',{key:id,className:`clock-tab-btn ${clockTab===id?'active':''}`,onClick:()=>setClockTab(id)},label)
+      )
+    ),
+    clockTab==='digital'  && h(DigitalClock,{now}),
+    clockTab==='analog'   && h(AnalogClock,{now}),
+    clockTab==='pomodoro' && h(Pomodoro,{
+      settings:pomoSettings, setSettings:setPomoSettings,
+      mode:pomoMode,         setMode:setPomoMode,
+      running:pomoRunning,   setRunning:setPomoRunning,
+      timeLeft:pomoTimeLeft, setTimeLeft:setPomoTimeLeft,
+      round:pomoRound,       setRound:setPomoRound,
+      completedRounds:pomoCompleted, setCompletedRounds:setPomoCompleted,
+      history:pomoHistory,   setHistory:setPomoHistory,
+      tickRef:pomoTickRef,   stateRef:pomoStateRef,
+    }),
+    h('div',{className:'spacer'})
+  );
+}
+
+/* ── 數位時鐘 ── */
+function DigitalClock({now}){
+  const hh=String(now.getHours()).padStart(2,'0');
+  const mm=String(now.getMinutes()).padStart(2,'0');
+  const ss=String(now.getSeconds()).padStart(2,'0');
+  const dateStr=now.toLocaleDateString('zh-TW',{month:'long',day:'numeric'});
+  const dowStr=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][now.getDay()];
+  return h('div',{className:'digital-clock-wrap'},
+    h('div',{className:'digital-time'},`${hh}:${mm}`),
+    h('div',{className:'digital-seconds'},`:${ss}`),
+    h('div',{className:'digital-date'},dateStr),
+    h('div',{className:'digital-dow'},dowStr)
+  );
+}
+
+/* ── 類比時鐘 ── */
+function AnalogClock({now}){
+  const size=260;
+  const cx=size/2, cy=size/2, r=cx-6;
+  const h2=now.getHours()%12, m=now.getMinutes(), s=now.getSeconds();
+  const sDeg=(s/60)*360;
+  const mDeg=(m/60)*360+(s/60)*6;
+  const hDeg=(h2/12)*360+(m/60)*30;
+
+  /* 刻度 */
+  const ticks=[];
+  for(let i=0;i<60;i++){
+    const isHour=i%5===0;
+    const angle=(i/60)*2*Math.PI-Math.PI/2;
+    const outer=r;
+    const inner=isHour?r-12:r-6;
+    ticks.push(h('line',{
+      key:i,
+      x1:cx+Math.cos(angle)*inner, y1:cy+Math.sin(angle)*inner,
+      x2:cx+Math.cos(angle)*outer, y2:cy+Math.sin(angle)*outer,
+      className:isHour?'hour-mark':'min-mark'
+    }));
+  }
+
+  /* 數字 12/3/6/9 */
+  const nums=[[12,0],[3,90],[6,180],[9,270]].map(([n,deg])=>{
+    const rad=(deg-90)*Math.PI/180;
+    const nr=r-26;
+    return h('text',{
+      key:n,
+      x:cx+Math.cos(rad)*nr,y:cy+Math.sin(rad)*nr,
+      textAnchor:'middle',dominantBaseline:'central',
+      style:{fontSize:'14px',fontWeight:'700',fontFamily:'DM Mono,monospace',fill:'var(--text2)'}
+    },n);
+  });
+
+  const hand=(deg,len,cls)=>{
+    const rad=(deg-90)*Math.PI/180;
+    return h('line',{
+      x1:cx,y1:cy,
+      x2:cx+Math.cos(rad)*len,
+      y2:cy+Math.sin(rad)*len,
+      className:cls,
+      style:{transform:`rotate(0deg)`}
+    });
+  };
+
+  const dateStr=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+
+  return h('div',{className:'analog-wrap'},
+    h('div',{className:'analog-clock'},
+      h('svg',{width:size,height:size,viewBox:`0 0 ${size} ${size}`},
+        h('circle',{cx,cy,r,className:'clock-face-bg'}),
+        ...ticks,
+        ...nums,
+        hand(hDeg, r*0.5, 'hand-hour'),
+        hand(mDeg, r*0.75, 'hand-min'),
+        hand(sDeg, r*0.88, 'hand-sec'),
+        h('circle',{cx,cy,r:7,className:'clock-center'}),
+        h('circle',{cx,cy,r:3,className:'clock-center-inner'}),
+      )
+    ),
+    h('div',{style:{fontFamily:'DM Mono,monospace',fontSize:'20px',color:'var(--text2)',letterSpacing:'2px'}},dateStr)
+  );
+}
+
+/* ── 番茄鐘 ── */
+function Pomodoro({
+  settings,setSettings,
+  mode,setMode,
+  running,setRunning,
+  timeLeft,setTimeLeft,
+  round,setRound,
+  completedRounds,setCompletedRounds,
+  history,setHistory,
+  tickRef,stateRef,
+}){
+  const [showSettings,setShowSettings]=useState(false);
+
+  const modeLabel={work:'專注',short:'短休息',long:'長休息'};
+  const modeColor={work:'var(--accent)',short:'var(--accent2)',long:'var(--accent3,#f48fb1)'};
+
+  const stopTick=()=>{ clearInterval(tickRef.current); tickRef.current=null; };
+
+  const handleDone=()=>{
+    stopTick();
+    const {mode:m,completedRounds:cr,settings:s,history:hist}=stateRef.current;
+    const rec={id:nanoid(),mode:m,label:modeLabel[m],
+      completedAt:new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})};
+    const newHist=[rec,...hist].slice(0,20);
+    setHistory(newHist); DB.set('pomoHistory',newHist);
+    stateRef.current.history=newHist;
+
+    if(m==='work'){
+      const next=cr+1;
+      setCompletedRounds(next); setRound(r=>r+1);
+      stateRef.current.completedRounds=next;
+      const nextMode=next%s.rounds===0?'long':'short';
+      const nextSecs=s[nextMode]*60;
+      stateRef.current.mode=nextMode; stateRef.current.timeLeft=nextSecs; stateRef.current.running=true;
+      setMode(nextMode); setTimeLeft(nextSecs); setRunning(true);
+      startTick();
+    } else {
+      const isLong=m==='long';
+      const nextSecs=s.work*60;
+      stateRef.current.mode='work'; stateRef.current.timeLeft=nextSecs;
+      setMode('work'); setTimeLeft(nextSecs);
+      if(isLong){
+        stateRef.current.running=false; stateRef.current.completedRounds=0;
+        setRunning(false); setCompletedRounds(0); setRound(1);
+      } else {
+        stateRef.current.running=true; setRunning(true); startTick();
+      }
+    }
+  };
+
+  const startTick=()=>{
+    stopTick();
+    tickRef.current=setInterval(()=>{
+      stateRef.current.timeLeft-=1;
+      const tl=stateRef.current.timeLeft;
+      setTimeLeft(tl);
+      if(tl<=0) handleDone();
+    },1000);
+  };
+
+  const play=()=>{
+    if(stateRef.current.running) return;
+    stateRef.current.running=true; setRunning(true); startTick();
+  };
+  const pause=()=>{ stopTick(); stateRef.current.running=false; setRunning(false); };
+  const togglePlay=()=>stateRef.current.running?pause():play();
+
+  const switchMode=m=>{
+    stopTick();
+    const secs=stateRef.current.settings[m]*60;
+    stateRef.current.mode=m; stateRef.current.timeLeft=secs; stateRef.current.running=false;
+    setMode(m); setTimeLeft(secs); setRunning(false);
+  };
+
+  const resetTimer=()=>{
+    stopTick();
+    const secs=stateRef.current.settings[stateRef.current.mode]*60;
+    stateRef.current.timeLeft=secs; stateRef.current.running=false;
+    setTimeLeft(secs); setRunning(false);
+  };
+
+  const resetAllRounds=()=>{
+    stopTick();
+    const secs=stateRef.current.settings.work*60;
+    stateRef.current={...stateRef.current,mode:'work',timeLeft:secs,running:false,completedRounds:0};
+    setMode('work'); setTimeLeft(secs); setRunning(false); setCompletedRounds(0); setRound(1);
+  };
+
+  const updateSetting=(k,delta)=>{
+    const s=stateRef.current.settings;
+    const min=1,max=k==='rounds'?10:99;
+    const updated={...s,[k]:Math.min(max,Math.max(min,s[k]+delta))};
+    setSettings(updated); stateRef.current.settings=updated; DB.set('pomoSettings',updated);
+    if(k===stateRef.current.mode&&!stateRef.current.running){
+      const secs=updated[k]*60; stateRef.current.timeLeft=secs; setTimeLeft(secs);
+    }
+  };
+
+  const total=settings[mode]*60;
+  const radius=100;
+  const circ=2*Math.PI*radius;
+  const safeTL=Math.max(0,timeLeft);
+  const dashOffset=circ*(safeTL/total);
+  const mm=String(Math.floor(safeTL/60)).padStart(2,'0');
+  const ss2=String(safeTL%60).padStart(2,'0');
+
+  const dots=[];
+  for(let i=0;i<settings.rounds;i++){
+    const filled=i<completedRounds%settings.rounds;
+    const current=!filled&&i===completedRounds%settings.rounds&&mode==='work'&&running;
+    dots.push(h('div',{key:i,className:`pomo-dot ${filled?'done':''} ${current?'current':''}`}));
+  }
+
+  return h('div',{className:'pomodoro-wrap'},
+    /* 模式切換 */
+    h('div',{className:'pomo-mode-tabs'},
+      [['work','🍅 專注'],['short','☕ 短休'],['long','🌿 長休']].map(([m,l])=>
+        h('button',{key:m,className:`pomo-mode-btn ${mode===m?'active':''}`,onClick:()=>switchMode(m)},l)
+      )
+    ),
+
+    /* 圓形進度圈 */
+    h('div',{className:'pomo-ring-wrap'},
+      h('svg',{className:'pomo-ring-svg',width:260,height:260,viewBox:'0 0 260 260'},
+        h('circle',{className:'pomo-ring-bg',cx:130,cy:130,r:radius}),
+        h('circle',{
+          className:'pomo-ring-progress',
+          cx:130,cy:130,r:radius,
+          style:{
+            stroke:modeColor[mode],
+            strokeDasharray:circ,
+            strokeDashoffset:dashOffset,
+          }
+        })
+      ),
+      h('div',{className:'pomo-ring-center'},
+        h('div',{className:'pomo-time-display'},`${mm}:${ss2}`),
+        h('div',{className:'pomo-mode-label',style:{color:modeColor[mode]}},modeLabel[mode]),
+        h('div',{className:'pomo-session-count'},`第 ${round} 個番茄`)
+      )
+    ),
+
+    /* 番茄進度點 + 總數 + 重置按鈕 */
+    h('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',gap:'8px',width:'100%'}},
+      h('div',{style:{display:'flex',alignItems:'center',gap:'12px'}},
+        h('div',{className:'pomo-dots'},...dots),
+      ),
+      h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},
+        completedRounds>0&&h('span',{style:{
+          fontSize:'11px',color:'var(--text2)',fontFamily:'DM Mono,monospace',
+          background:'var(--surface2)',border:'1px solid var(--border)',
+          padding:'3px 10px',borderRadius:'20px'
+        }},`累計 ${completedRounds} 🍅`),
+        completedRounds>0&&h('button',{
+          title:'重置番茄數量',
+          onClick:resetAllRounds,
+          style:{
+            display:'flex',alignItems:'center',gap:'5px',
+            padding:'4px 12px',borderRadius:'20px',
+            border:'1px solid rgba(255,107,107,0.4)',
+            background:'rgba(255,107,107,0.08)',
+            color:'var(--danger)',cursor:'pointer',
+            fontFamily:'Syne,sans-serif',fontSize:'11px',fontWeight:'700',
+            transition:'all 0.15s',
+          }
+        },
+          h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:'2.5',strokeLinecap:'round',style:{width:13,height:13}},
+            h('path',{d:'M3 2v6h6'}),
+            h('path',{d:'M21 12A9 9 0 006 5.3L3 8'}),
+            h('path',{d:'M21 22v-6h-6'}),
+            h('path',{d:'M3 12a9 9 0 0015 6.7l3-2.7'})
+          ),
+          '重置番茄數'
+        )
+      )
+    ),
+
+    /* 控制按鈕 */
+    h('div',{className:'pomo-controls'},
+      /* 重設當前計時器 */
+      h('button',{className:'pomo-btn-side',title:'重設本輪計時',onClick:()=>resetTimer()},
+        h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:'2',strokeLinecap:'round',style:{width:18,height:18}},
+          h('polyline',{points:'1 4 1 10 7 10'}),
+          h('path',{d:'M3.51 15a9 9 0 102.13-9.36L1 10'})
+        )
+      ),
+      /* 開始/暫停 */
+      h('button',{className:'pomo-btn-main',onClick:togglePlay},
+        running
+          ? h('svg',{viewBox:'0 0 24 24',fill:'currentColor',style:{width:24,height:24}},h('rect',{x:'6',y:'4',width:'4',height:'16'}),h('rect',{x:'14',y:'4',width:'4',height:'16'}))
+          : h('svg',{viewBox:'0 0 24 24',fill:'currentColor',style:{width:24,height:24}},h('polygon',{points:'5 3 19 12 5 21 5 3'}))
+      ),
+      /* 設定 */
+      h('button',{className:'pomo-btn-side',title:'設定',onClick:()=>setShowSettings(v=>!v)},
+        Ic({d:SVG_PATHS.gear,size:18})
+      )
+    ),
+
+    /* 設定面板 */
+    showSettings&&h('div',{className:'pomo-settings-card'},
+      [
+        {k:'work',   label:'專注時長', sub:'分鐘'},
+        {k:'short',  label:'短休息',   sub:'分鐘'},
+        {k:'long',   label:'長休息',   sub:'分鐘'},
+        {k:'rounds', label:'幾個番茄後長休息', sub:'個'},
+      ].map(({k,label,sub})=>
+        h('div',{key:k,className:'pomo-setting-row'},
+          h('div',null,
+            h('div',{className:'pomo-setting-label'},label),
+            h('div',{className:'pomo-setting-sub'},`目前：${settings[k]} ${sub}`)
+          ),
+          h('div',{className:'pomo-setting-ctrl'},
+            h('button',{className:'pomo-num-btn',onClick:()=>updateSetting(k,-1)},'−'),
+            h('div',{className:'pomo-num-val'},settings[k]),
+            h('button',{className:'pomo-num-btn',onClick:()=>updateSetting(k,+1)},'+')
+          )
+        )
+      )
+    ),
+
+    /* 歷史紀錄 */
+    history.length>0&&h('div',{className:'pomo-history',style:{width:'100%'}},
+      h('div',{className:'card-title',style:{marginBottom:'8px'}},'今日紀錄'),
+      history.slice(0,6).map(r=>
+        h('div',{key:r.id,className:'pomo-history-item'},
+          h('span',{className:'pomo-history-mode'},r.label),
+          h('span',{className:'pomo-history-time'},r.completedAt+' 完成')
+        )
+      ),
+      history.length>6&&h('div',{style:{fontSize:'11px',color:'var(--text3)',textAlign:'center',marginTop:'4px'}},`還有 ${history.length-6} 筆...`),
+      h('button',{
+        className:'btn-cancel',
+        style:{marginTop:'8px',fontSize:'12px',padding:'6px'},
+        onClick:()=>{setHistory([]);DB.set('pomoHistory',[]);}
+      },'清除紀錄')
+    )
+  );
+}
+
+
 function Calculator(){
   const [expr,setExpr]=useState('');       // 顯示在上方的算式
   const [display,setDisplay]=useState('0'); // 主顯示數字
