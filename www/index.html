@@ -2210,11 +2210,41 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
   const [confirmBrowser,setConfirmBrowser]=useState(false);
   const [dragIdx,setDragIdx]=useState(null);
   const [dragOverIdx,setDragOverIdx]=useState(null);
-  const [ioToast,setIoToast]=useState(null);   // {type,msg}
-  const [importPreview,setImportPreview]=useState(null); // parsed backup object
+  const [ioToast,setIoToast]=useState(null);
+  const [importPreview,setImportPreview]=useState(null);
   const [showImportConfirm,setShowImportConfirm]=useState(false);
   const fileRef=useRef(null);
   const importRef=useRef(null);
+
+  /* Jellyfin 設定 */
+  const [jellyfinHost,setJellyfinHost]=useState(()=>DB.get('jellyfinHost',''));
+  const [jellyfinSaved,setJellyfinSaved]=useState(false);
+  const saveJellyfin=()=>{
+    DB.set('jellyfinHost',jellyfinHost.trim());
+    if(window.electronAPI?.setJellyfinHost){
+      window.electronAPI.setJellyfinHost(jellyfinHost.trim());
+    }
+    setJellyfinSaved(true);
+    setTimeout(()=>setJellyfinSaved(false),2000);
+  };
+
+  /* 瀏覽器設定 */
+  const [browserHomepage,setBrowserHomepage]=useState(()=>DB.get('browserHomepage',''));
+  const [browserSearchEngine,setBrowserSearchEngine]=useState(()=>DB.get('browserSearchEngine','google'));
+  const [browserSaved,setBrowserSaved]=useState(false);
+  const SEARCH_ENGINES=[
+    {id:'google',  label:'Google',  url:'https://www.google.com/search?q='},
+    {id:'bing',    label:'Bing',    url:'https://www.bing.com/search?q='},
+    {id:'duckduck',label:'DuckDuckGo',url:'https://duckduckgo.com/?q='},
+    {id:'yahoo',   label:'Yahoo',   url:'https://search.yahoo.com/search?p='},
+    {id:'baidu',   label:'百度',    url:'https://www.baidu.com/s?wd='},
+  ];
+  const saveBrowserSettings=()=>{
+    DB.set('browserHomepage',browserHomepage.trim());
+    DB.set('browserSearchEngine',browserSearchEngine);
+    setBrowserSaved(true);
+    setTimeout(()=>setBrowserSaved(false),2000);
+  };
 
   const clearAll=()=>{['transactions','categories','events','todos','notes','wheelItems'].forEach(k=>localStorage.removeItem(k));setConfirm(false);window.location.reload();};
   const clearBrowserData=()=>{
@@ -2479,6 +2509,92 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
           ),
           h('div',{className:'hint'},'圖片會以低透明度顯示在背景，需套用「自訂」主題才生效')
         )
+      )
+    ),
+
+    /* ── Jellyfin 伺服器設定（僅 Electron 顯示）── */
+    window.electronAPI?.isElectron&&h('div',{className:'settings-section'},
+      h('div',{className:'settings-section-title'},'Jellyfin 伺服器'),
+      h('div',{className:'card'},
+        h('div',{style:{marginBottom:'10px',fontSize:'13px',color:'var(--text2)',lineHeight:'1.6'}},
+          '設定你的 Jellyfin 伺服器位址，瀏覽器播放時會自動在獨立視窗開啟。'
+        ),
+        h('div',{className:'form-group',style:{marginBottom:'10px'}},
+          h('label',{className:'form-label'},'伺服器位址'),
+          h('input',{
+            className:'form-input',
+            type:'text',
+            placeholder:'例：192.168.1.100:8096 或 jellyfin.example.com',
+            value:jellyfinHost,
+            onChange:e=>setJellyfinHost(e.target.value),
+            onKeyDown:e=>e.key==='Enter'&&saveJellyfin(),
+            spellCheck:false,
+          })
+        ),
+        h('div',{className:'hint',style:{marginBottom:'12px'}},'不需要加 http:// 或 https://，留空則停用自動開窗功能'),
+        h('button',{
+          className:'btn-primary',
+          style:{marginTop:0},
+          onClick:saveJellyfin,
+        },jellyfinSaved?'✅ 已儲存':'儲存設定')
+      )
+    ),
+
+    /* ── 瀏覽器設定 ── */
+    h('div',{className:'settings-section'},
+      h('div',{className:'settings-section-title'},'瀏覽器設定'),
+      h('div',{className:'card'},
+        /* 首頁 */
+        h('div',{className:'form-group'},
+          h('label',{className:'form-label'},'首頁'),
+          h('input',{
+            className:'form-input',
+            type:'text',
+            placeholder:'例：https://www.google.com（留空顯示預設首頁）',
+            value:browserHomepage,
+            onChange:e=>setBrowserHomepage(e.target.value),
+            onKeyDown:e=>e.key==='Enter'&&saveBrowserSettings(),
+            spellCheck:false,
+          })
+        ),
+        /* 預設搜尋引擎 */
+        h('div',{className:'form-group'},
+          h('label',{className:'form-label'},'預設搜尋引擎'),
+          h('div',{className:'type-toggle',style:{flexWrap:'wrap',gap:'6px'}},
+            SEARCH_ENGINES.map(se=>
+              h('button',{
+                key:se.id,
+                className:`toggle-btn ${browserSearchEngine===se.id?'sel-active':''}`,
+                onClick:()=>setBrowserSearchEngine(se.id),
+              },se.label)
+            )
+          )
+        ),
+        /* 書籤 */
+        h('div',{className:'pomo-setting-row'},
+          h('div',null,
+            h('div',{className:'pomo-setting-label'},'書籤'),
+            h('div',{className:'pomo-setting-sub'},(()=>{
+              try{return `已儲存 ${JSON.parse(localStorage.getItem('browserBookmarks')||'[]').length} 個書籤`;}
+              catch{return '已儲存 0 個書籤';}
+            })())
+          ),
+          h('button',{
+            className:'btn-cancel',
+            style:{width:'auto',padding:'4px 12px',fontSize:'12px'},
+            onClick:()=>{
+              if(confirm('確定清除所有書籤？')){
+                DB.set('browserBookmarks',[]);
+                showToast('success','✅ 書籤已清除');
+              }
+            }
+          },'清除書籤')
+        ),
+        h('button',{
+          className:'btn-primary',
+          style:{marginTop:'8px'},
+          onClick:saveBrowserSettings,
+        },browserSaved?'✅ 已儲存':'儲存設定')
       )
     ),
 
@@ -3062,6 +3178,17 @@ async function getCapacitorBrowser(){
 }
 
 function Browser(){
+  /* 讀取瀏覽器設定 */
+  const browserHomepage=DB.get('browserHomepage','');
+  const browserSearchEngine=DB.get('browserSearchEngine','google');
+  const SEARCH_ENGINE_URLS={
+    google:'https://www.google.com/search?q=',
+    bing:'https://www.bing.com/search?q=',
+    duckduck:'https://duckduckgo.com/?q=',
+    yahoo:'https://search.yahoo.com/search?p=',
+    baidu:'https://www.baidu.com/s?wd=',
+  };
+
   const QUICK_SITES=[
     {label:'🔍 Google',    url:'https://www.google.com'},
     {label:'▶ YouTube',   url:'https://www.youtube.com'},
@@ -3072,7 +3199,11 @@ function Browser(){
   ];
 
   const [inputUrl,setInputUrl]=useState('');
-  const [loadedUrl,setLoadedUrl]=useState('');
+  const [loadedUrl,setLoadedUrl]=useState(()=>{
+    /* 有設定首頁則啟動時自動載入 */
+    const hp=DB.get('browserHomepage','');
+    return hp?hp:'';
+  });
   const [loading,setLoading]=useState(false);
   const [loadPct,setLoadPct]=useState(0);
   const [blocked,setBlocked]=useState(false);
@@ -3082,12 +3213,12 @@ function Browser(){
   const [showBookmarks,setShowBookmarks]=useState(false);
 
   /* Capacitor Native WebView state */
-  const [nativeOpen,setNativeOpen]=useState(false); // native webview 是否開啟中
+  const [nativeOpen,setNativeOpen]=useState(false);
 
   const iframeRef=useRef(null);
   const loadTimerRef=useRef(null);
   const blockedTimerRef=useRef(null);
-  const iabRef=useRef(null); // 保留供未來 InAppBrowser 升級用
+  const iabRef=useRef(null);
 
   /* ── 環境偵測 ── */
   const IS_ELECTRON=typeof window!=='undefined'&&!!window.electronAPI?.isElectron;
@@ -3120,7 +3251,6 @@ function Browser(){
   useEffect(()=>()=>{
     clearInterval(loadTimerRef.current);
     clearTimeout(blockedTimerRef.current);
-    /* @capacitor/browser 不需要手動關閉 */
   },[]);
 
   const normalizeUrl=raw=>{
@@ -3129,7 +3259,9 @@ function Browser(){
     if(/^https?:\/\//i.test(s)) return s;
     if(/^localhost|^127\.|^\d+\.\d+/.test(s)) return 'http://'+s;
     if(s.includes('.')&&!s.includes(' ')) return 'https://'+s;
-    return `https://www.google.com/search?q=${encodeURIComponent(s)}`;
+    /* 使用設定的搜尋引擎 */
+    const searchUrl=SEARCH_ENGINE_URLS[browserSearchEngine]||SEARCH_ENGINE_URLS.google;
+    return searchUrl+encodeURIComponent(s);
   };
 
   const startLoadAnim=()=>{
@@ -3320,10 +3452,13 @@ function Browser(){
         key:loadedUrl,
         src:loadedUrl,
         allowpopups:'true',
+        /* 允許媒體自動播放、全螢幕、媒體裝置存取（Jellyfin 直播需要）*/
+        allowfullscreen:'true',
+        webpreferences:'autoplayPolicy=no-user-gesture-required',
         useragent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         style:{
           position:'absolute',top:0,left:0,right:0,bottom:0,
-          width:'100%',height:'100%',border:'none',display:'flex',background:'#fff',
+          width:'100%',height:'100%',border:'none',display:'flex',background:'#000',
         },
       });
     }
