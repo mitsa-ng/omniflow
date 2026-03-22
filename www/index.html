@@ -1638,6 +1638,7 @@ function Schedule({bossMode}){
   const [form,setForm]=useState({title:'',dayOfWeek:0,startTime:'08:00',endTime:'09:00',location:'',color:SCHED_COLORS[0],alarmMinutesBefore:0});
   const [saveConflict,setSaveConflict]=useState(null); // 儲存時的衝突警告
   const ff=(k,v)=>setForm(p=>({...p,[k]:v}));
+  const [editingEvent,setEditingEvent]=useState(null); // null=新增, 物件=編輯中
   const today=new Date();
   const getDayDate=dow=>{const d=new Date(today);d.setDate(d.getDate()+(dow-today.getDay()));return d.getDate();};
 
@@ -1649,22 +1650,57 @@ function Schedule({bossMode}){
       if(exclude_id&&x.id===exclude_id) return false;
       if(x.dayOfWeek!==parseInt(ev.dayOfWeek)) return false;
       const xs=toMin(x.startTime), xe=toMin(x.endTime);
-      return s<xe&&e>xs; // 時間區間重疊
+      return s<xe&&e>xs;
     });
   };
 
+  const blankForm=()=>({title:'',dayOfWeek:selDay,startTime:'08:00',endTime:'09:00',location:'',color:SCHED_COLORS[0],alarmMinutesBefore:0});
+
+  /* 開啟新增 Modal */
+  const openAdd=()=>{
+    setEditingEvent(null);
+    setForm({...blankForm(),dayOfWeek:selDay});
+    setShowModal(true);
+  };
+
+  /* 開啟編輯 Modal */
+  const openEdit=ev=>{
+    setEditingEvent(ev);
+    setForm({
+      title:ev.title,
+      dayOfWeek:ev.dayOfWeek,
+      startTime:ev.startTime,
+      endTime:ev.endTime,
+      location:ev.location||'',
+      color:ev.color,
+      alarmMinutesBefore:ev.alarmMinutesBefore||0,
+    });
+    setShowModal(true);
+  };
+
+  /* 儲存（新增 or 編輯） */
   const save=()=>{
     if(!form.title.trim()) return;
-    const ev={...form,id:nanoid(),dayOfWeek:parseInt(form.dayOfWeek),alarmMinutesBefore:parseInt(form.alarmMinutesBefore)||0};
-    const conflicts=detectConflict(ev);
-    if(conflicts.length>0){
-      setSaveConflict(conflicts); // 顯示衝突警告，不阻止儲存
+    let u;
+    if(editingEvent){
+      /* 編輯模式：更新該筆 */
+      const updated={...editingEvent,...form,dayOfWeek:parseInt(form.dayOfWeek),alarmMinutesBefore:parseInt(form.alarmMinutesBefore)||0};
+      const conflicts=detectConflict(updated, editingEvent.id);
+      if(conflicts.length>0) setSaveConflict(conflicts);
+      else setSaveConflict(null);
+      u=events.map(e=>e.id===editingEvent.id?updated:e);
     } else {
-      setSaveConflict(null);
+      /* 新增模式 */
+      const ev={...form,id:nanoid(),dayOfWeek:parseInt(form.dayOfWeek),alarmMinutesBefore:parseInt(form.alarmMinutesBefore)||0};
+      const conflicts=detectConflict(ev);
+      if(conflicts.length>0) setSaveConflict(conflicts);
+      else setSaveConflict(null);
+      u=[...events,ev];
     }
-    const u=[...events,ev];setEvents(u);DB.set('events',u);
-    setShowModal(false);setForm({title:'',dayOfWeek:selDay,startTime:'08:00',endTime:'09:00',location:'',color:SCHED_COLORS[0],alarmMinutesBefore:0});
+    setEvents(u); DB.set('events',u);
+    setShowModal(false); setEditingEvent(null); setForm(blankForm());
   };
+
   const del=id=>{const u=events.filter(e=>e.id!==id);setEvents(u);DB.set('events',u);setSaveConflict(null);};
   const dayEvs=events.filter(e=>e.dayOfWeek===selDay).sort((a,b)=>a.startTime.localeCompare(b.startTime));
 
@@ -1703,7 +1739,6 @@ function Schedule({bossMode}){
           h('div',{className:'sched-info'},
             h('div',{style:{display:'flex',alignItems:'center',gap:'6px',flexWrap:'wrap'}},
               h('div',{className:'sched-title'},e.title),
-              /* 衝突徽章 */
               dayConflicts.has(e.id)&&h('span',{style:{
                 fontSize:'10px',fontWeight:'700',padding:'1px 6px',borderRadius:'5px',
                 background:'rgba(255,107,107,0.15)',color:'var(--danger)',
@@ -1714,14 +1749,18 @@ function Schedule({bossMode}){
             e.location&&h('div',{className:'sched-loc'},`📍 ${e.location}`),
             e.alarmMinutesBefore>0&&h('div',{style:{marginTop:'4px'}},h('span',{className:'alarm-badge'},`🔔 提前 ${e.alarmMinutesBefore} 分鐘`))
           ),
-          h('button',{className:'delete-btn',onClick:()=>del(e.id)},'×')
+          /* 編輯 + 刪除按鈕 */
+          h('div',{style:{display:'flex',flexDirection:'column',gap:'6px',flexShrink:0}},
+            h('button',{className:'edit-btn',onClick:()=>openEdit(e),title:'編輯'},'✎'),
+            h('button',{className:'delete-btn',onClick:()=>del(e.id)},'×')
+          )
         )),
     h('div',{className:'spacer'}),
-    h('button',{className:'fab',onClick:()=>{setShowModal(true);setForm(p=>({...p,dayOfWeek:selDay}));}},'+'),
-    showModal&&h('div',{className:'modal-overlay',onClick:e=>e.target===e.currentTarget&&setShowModal(false)},
+    h('button',{className:'fab',onClick:openAdd},'+'),
+    showModal&&h('div',{className:'modal-overlay',onClick:e=>e.target===e.currentTarget&&(setShowModal(false),setEditingEvent(null))},
       h('div',{className:'modal'},
-        h('div',{className:'modal-title'},`新增${bossMode?'工作':'課程'}`),
-        h('div',{className:'form-group'},h('label',{className:'form-label'},'課程名稱'),h('input',{className:'form-input',type:'text',placeholder:'例：微積分',value:form.title,onChange:e=>ff('title',e.target.value)})),
+        h('div',{className:'modal-title'},editingEvent?`編輯${bossMode?'工作':'課程'}`:`新增${bossMode?'工作':'課程'}`),
+        h('div',{className:'form-group'},h('label',{className:'form-label'},bossMode?'工作名稱':'課程名稱'),h('input',{className:'form-input',type:'text',placeholder:'例：微積分',value:form.title,onChange:e=>ff('title',e.target.value)})),
         h('div',{className:'form-group'},h('label',{className:'form-label'},'星期'),
           h('select',{className:'form-input',value:form.dayOfWeek,onChange:e=>ff('dayOfWeek',parseInt(e.target.value))},[0,1,2,3,4,5,6].map(d=>h('option',{key:d,value:d},`週${DAYS[d]}`)))
         ),
@@ -1738,8 +1777,8 @@ function Schedule({bossMode}){
           h('div',{className:'hint'},'※ 須保持頁面開啟，鬧鐘才能作動')
         ),
         h('div',{className:'form-group'},h('label',{className:'form-label'},'顏色'),h('div',{className:'color-swatches'},SCHED_COLORS.map(c=>h('div',{key:c,className:`swatch ${form.color===c?'selected':''}`,style:{background:c},onClick:()=>ff('color',c)})))),
-        h('button',{className:'btn-primary',onClick:save},'儲存'),
-        h('button',{className:'btn-cancel',onClick:()=>setShowModal(false)},'取消'),
+        h('button',{className:'btn-primary',onClick:save},editingEvent?'儲存修改':'儲存'),
+        h('button',{className:'btn-cancel',onClick:()=>{setShowModal(false);setEditingEvent(null);}},'取消'),
       )
     )
   );
