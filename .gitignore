@@ -1,7 +1,6 @@
 node_modules/
 dist-electron/
 dist/
-android/
 ios/
 *.log
 .DS_Store
