@@ -289,6 +289,7 @@ textarea.form-input{resize:vertical;min-height:100px;line-height:1.6;}
 .wheel-spin-btn:hover{opacity:0.9;}
 .wheel-spin-btn:disabled{opacity:0.5;cursor:not-allowed;}
 @keyframes spin-ease{0%{transform:rotate(var(--from))}100%{transform:rotate(var(--to))}}
+@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
 
 /* ── Settings ── */
 .theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px;}
@@ -574,6 +575,44 @@ textarea.form-input{resize:vertical;min-height:100px;line-height:1.6;}
 .pomo-history-mode{font-weight:700;color:var(--accent);}
 .pomo-history-time{color:var(--text3);font-family:'DM Mono',monospace;}
 
+/* ══════════════════════════════════════════
+   BROWSER CSS
+══════════════════════════════════════════ */
+.browser-wrap{display:flex;flex-direction:column;height:calc(100vh - var(--header-h) - var(--nav-h) - 48px - 56px);min-height:400px;overflow:hidden;}
+@media(min-width:768px){.browser-wrap{height:calc(100vh - 56px - 80px);}}
+/* 瀏覽器頁面時移除 content 的 padding，讓 iframe 貼邊 */
+.content.browser-active{padding:12px 16px 0 !important;}
+@media(min-width:768px){.content.browser-active{padding:16px 20px 0 !important;}}
+.browser-bar{display:flex;align-items:center;gap:8px;padding:8px 0;margin-bottom:8px;}
+.browser-nav-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:all 0.15s;}
+.browser-nav-btn:hover{border-color:var(--accent);color:var(--accent);}
+.browser-nav-btn:disabled{opacity:0.35;cursor:not-allowed;pointer-events:none;}
+.browser-nav-btn svg{width:16px;height:16px;}
+.browser-url-wrap{flex:1;display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:10px;overflow:hidden;transition:border-color 0.15s;}
+.browser-url-wrap:focus-within{border-color:var(--accent);}
+.browser-url-icon{padding:0 10px;color:var(--text3);font-size:14px;flex-shrink:0;display:flex;align-items:center;}
+.browser-url-input{flex:1;padding:9px 0;background:transparent;border:none;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;outline:none;min-width:0;}
+.browser-go-btn{padding:0 14px;height:100%;border:none;border-left:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;font-size:13px;font-family:'Syne',sans-serif;font-weight:600;transition:all 0.15s;flex-shrink:0;}
+.browser-go-btn:hover{background:rgba(var(--accent-rgb),0.1);color:var(--accent);}
+.browser-frame-wrap{flex:1;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:var(--surface2);position:relative;min-height:0;}
+.browser-iframe{width:100%;height:100%;border:none;display:block;background:#fff;}
+.browser-status{position:absolute;bottom:8px;left:12px;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;background:rgba(0,0,0,0.75);padding:3px 8px;border-radius:6px;backdrop-filter:blur(4px);pointer-events:none;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.browser-loading-bar{position:absolute;top:0;left:0;height:3px;background:var(--accent);border-radius:0 3px 3px 0;transition:width 0.4s ease;}
+.browser-blocked{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;padding:32px;text-align:center;}
+.browser-blocked-icon{font-size:48px;font-family:'Segoe UI Emoji','Apple Color Emoji',sans-serif;}
+.browser-blocked-title{font-size:16px;font-weight:700;color:var(--text);}
+.browser-blocked-msg{font-size:13px;color:var(--text2);line-height:1.6;max-width:360px;}
+.browser-blocked-link{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:10px;background:rgba(var(--accent-rgb),0.12);border:1px solid rgba(var(--accent-rgb),0.3);color:var(--accent);font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;transition:all 0.15s;}
+.browser-blocked-link:hover{background:rgba(var(--accent-rgb),0.22);}
+.browser-bookmark-bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 8px;border-bottom:1px solid var(--border);margin-bottom:6px;}
+.browser-bookmark-item{display:flex;align-items:center;gap:2px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.browser-bookmark-btn{padding:5px 10px;border:none;background:transparent;color:var(--text2);font-size:12px;font-family:'Syne',sans-serif;cursor:pointer;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;transition:color 0.15s;}
+.browser-bookmark-btn:hover{color:var(--accent);}
+.browser-bookmark-del{padding:5px 6px;border:none;border-left:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;font-size:13px;transition:color 0.15s;}
+.browser-bookmark-del:hover{color:var(--danger);}
+.browser-quick-bar{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;}
+
+
 
 .empty-state .emoji{font-size:44px;margin-bottom:12px;font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;}
 .empty-state p{font-size:14px;line-height:1.6;}
@@ -651,9 +690,10 @@ const ALL_MODULES=[
   {id:'wheel',label:'轉盤',icon:'disc'},
   {id:'calc',label:'計算機',icon:'calc'},
   {id:'clock',label:'時鐘',icon:'clock'},
+  {id:'browser',label:'瀏覽器',icon:'browser'},
   {id:'settings',label:'設定',icon:'gear'},
 ];
-const DEFAULT_NAV_ORDER=['dashboard','accounting','schedule','todo','notes','wheel','calc','clock','settings'];
+const DEFAULT_NAV_ORDER=['dashboard','accounting','schedule','todo','notes','wheel','calc','clock','browser','settings'];
 
 /* ── SVG Icons ── */
 const SVG_PATHS={
@@ -670,6 +710,7 @@ const SVG_PATHS={
   drag:[{tag:'line',x1:'8',y1:'6',x2:'16',y2:'6'},{tag:'line',x1:'8',y1:'12',x2:'16',y2:'12'},{tag:'line',x1:'8',y1:'18',x2:'16',y2:'18'}],
   calc:[{tag:'rect',x:'4',y:'2',width:'16',height:'20',rx:'2'},{tag:'line',x1:'8',y1:'6',x2:'16',y2:'6'},{tag:'line',x1:'8',y1:'10',x2:'10',y2:'10'},{tag:'line',x1:'14',y1:'10',x2:'16',y2:'10'},{tag:'line',x1:'8',y1:'14',x2:'10',y2:'14'},{tag:'line',x1:'14',y1:'14',x2:'16',y2:'14'},{tag:'line',x1:'8',y1:'18',x2:'10',y2:'18'},{tag:'line',x1:'14',y1:'18',x2:'16',y2:'18'}],
   clock:[{tag:'circle',cx:'12',cy:'12',r:'10'},{tag:'polyline',points:'12 6 12 12 16 14'}],
+  browser:[{tag:'rect',x:'2',y:'3',width:'20',height:'18',rx:'2'},{tag:'line',x1:'2',y1:'9',x2:'22',y2:'9'},{tag:'circle',cx:'6',cy:'6',r:'1',fill:'currentColor',stroke:'none'},{tag:'circle',cx:'10',cy:'6',r:'1',fill:'currentColor',stroke:'none'}],
 };
 const Ic=({d,size=20,color})=>h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:color||'currentColor',strokeWidth:'2',strokeLinecap:'round',strokeLinejoin:'round',style:{width:size,height:size,flexShrink:0}},
   ...(Array.isArray(d)?d:[d]).map((p,i)=>h(p.tag,{key:i,...p}))
@@ -816,7 +857,7 @@ function App(){
   const mobileMain=nonSettings.slice(0,4);
   const moreItems=nonSettings.slice(4);
   const settingsMod=ALL_MODULES.find(m=>m.id==='settings');
-  const MOD_EMOJI={dashboard:'🏠',accounting:'💳',schedule:'📅',todo:'✅',notes:'📝',wheel:'🎯',calc:'🔢',clock:'🕐',settings:'⚙️'};
+  const MOD_EMOJI={dashboard:'🏠',accounting:'💳',schedule:'📅',todo:'✅',notes:'📝',wheel:'🎯',calc:'🔢',clock:'🕐',browser:'🌐',settings:'⚙️'};
 
   const goTo=id=>{setTab(id);setShowMore(false);};
 
@@ -843,7 +884,7 @@ function App(){
         h('nav',{className:'sidebar-nav'},visibleNav.map(n=>h(SideBtn,{key:n.id,...n}))),
         h('div',{style:{fontFamily:'DM Mono,monospace',fontSize:'11px',color:'var(--text3)',padding:'0 12px'}},clockFull)
       ),
-      h('main',{className:'content'},
+      h('main',{className:`content${tab==='browser'?' browser-active':''}`},
         tab==='dashboard' && h(Dashboard,{setTab,bossMode}),
         tab==='accounting' && h(Accounting),
         tab==='schedule'   && h(Schedule,{bossMode}),
@@ -861,6 +902,7 @@ function App(){
           pomoHistory,setPomoHistory,
           pomoTickRef,pomoStateRef,
         }),
+        tab==='browser'    && h(Browser),
         tab==='settings'   && h(Settings,{theme,changeTheme,customTheme,updateCustomTheme,navOrder,updateNavOrder,bossMode,toggleBossMode}),
       )
     ),
@@ -2277,6 +2319,308 @@ function Pomodoro({
         style:{marginTop:'8px',fontSize:'12px',padding:'6px'},
         onClick:()=>{setHistory([]);DB.set('pomoHistory',[]);}
       },'清除紀錄')
+    )
+  );
+}
+
+/* ══════════════════════════════════════════
+   BROWSER
+══════════════════════════════════════════ */
+function Browser(){
+  const QUICK_SITES=[
+    {label:'🔍 Google',url:'https://www.google.com'},
+    {label:'▶ YouTube',url:'https://www.youtube.com'},
+    {label:'📖 Wikipedia',url:'https://zh.wikipedia.org'},
+    {label:'💻 GitHub',url:'https://github.com'},
+    {label:'🌤 天氣',url:'https://www.cwb.gov.tw'},
+    {label:'📰 HN',url:'https://news.ycombinator.com'},
+  ];
+
+  const [inputUrl,setInputUrl]=useState('');
+  const [loadedUrl,setLoadedUrl]=useState('');
+  const [loading,setLoading]=useState(false);
+  const [loadPct,setLoadPct]=useState(0);
+  const [blocked,setBlocked]=useState(false);
+  const [history,setHistory]=useState([]);
+  const [histIdx,setHistIdx]=useState(-1);
+  const [bookmarks,setBookmarks]=useState(()=>DB.get('browserBookmarks',[]));
+  const [showBookmarks,setShowBookmarks]=useState(false);
+  const iframeRef=useRef(null);
+  const loadTimerRef=useRef(null);
+  const blockedTimerRef=useRef(null);
+
+  const normalizeUrl=raw=>{
+    const s=raw.trim();
+    if(!s) return '';
+    if(/^https?:\/\//i.test(s)) return s;
+    if(/^localhost|^127\.|^\d+\.\d+/.test(s)) return 'http://'+s;
+    if(s.includes('.')&&!s.includes(' ')) return 'https://'+s;
+    return `https://www.google.com/search?q=${encodeURIComponent(s)}`;
+  };
+
+  const startLoadAnim=()=>{
+    setLoading(true); setLoadPct(15);
+    clearInterval(loadTimerRef.current);
+    let p=15;
+    loadTimerRef.current=setInterval(()=>{
+      p=p<85?p+Math.random()*8:p+0.5;
+      if(p>=95){clearInterval(loadTimerRef.current);p=95;}
+      setLoadPct(p);
+    },300);
+  };
+  const finishLoadAnim=()=>{
+    clearInterval(loadTimerRef.current);
+    clearTimeout(blockedTimerRef.current);
+    setLoadPct(100);
+    setTimeout(()=>{setLoading(false);setLoadPct(0);},400);
+  };
+  useEffect(()=>()=>{clearInterval(loadTimerRef.current);clearTimeout(blockedTimerRef.current);},[]);
+
+  const navigate=url=>{
+    const final=normalizeUrl(url);
+    if(!final) return;
+    setBlocked(false);
+    setInputUrl(final);
+    setLoadedUrl(final);
+    setShowBookmarks(false);
+    startLoadAnim();
+    /* X-Frame-Options 無法被 onError 捕捉，用 timeout 偵測是否真的載入 */
+    clearTimeout(blockedTimerRef.current);
+    blockedTimerRef.current=setTimeout(()=>{
+      try{
+        /* 跨域存取 contentDocument 會丟 SecurityError，表示有載入（只是跨域） */
+        iframeRef.current?.contentDocument;
+      } catch(e){
+        /* SecurityError = 有載入，結束 loading 就好 */
+        finishLoadAnim(); return;
+      }
+      /* 可以讀到 document 但 body 是空的 → 被 X-Frame 擋掉 */
+      if(iframeRef.current?.contentDocument?.body?.innerHTML===''||
+         iframeRef.current?.contentDocument?.body==null){
+        finishLoadAnim(); setBlocked(true);
+      }
+    },8000);
+    setHistory(prev=>{
+      const cut=prev.slice(0,histIdx+1);
+      const next=[...cut,final].slice(-50);
+      setHistIdx(next.length-1);
+      return next;
+    });
+  };
+
+  const onIframeLoad=()=>finishLoadAnim();
+  const onIframeError=()=>{finishLoadAnim();setBlocked(true);};
+  const onKeyDown=e=>{if(e.key==='Enter') navigate(inputUrl);};
+
+
+  /* ── 環境偵測 ── */
+  const IS_ELECTRON=typeof window!=='undefined'&&!!window.electronAPI?.isElectron;
+  const IS_CAPACITOR=typeof window!=='undefined'&&!!(window.Capacitor?.isNative);
+
+  /* ── webview ref（Electron 專用）── */
+  const webviewRef=useRef(null);
+  useEffect(()=>{
+    if(!IS_ELECTRON||!webviewRef.current||!loadedUrl) return;
+    const wv=webviewRef.current;
+    const onStart=()=>startLoadAnim();
+    const onStop=()=>finishLoadAnim();
+    const onNav=(e)=>{setInputUrl(e.url);};
+    const onFail=()=>{finishLoadAnim();};
+    wv.addEventListener('did-start-loading',onStart);
+    wv.addEventListener('did-stop-loading',onStop);
+    wv.addEventListener('did-navigate',onNav);
+    wv.addEventListener('did-navigate-in-page',onNav);
+    wv.addEventListener('did-fail-load',onFail);
+    return ()=>{
+      wv.removeEventListener('did-start-loading',onStart);
+      wv.removeEventListener('did-stop-loading',onStop);
+      wv.removeEventListener('did-navigate',onNav);
+      wv.removeEventListener('did-navigate-in-page',onNav);
+      wv.removeEventListener('did-fail-load',onFail);
+    };
+  },[loadedUrl,IS_ELECTRON]);
+
+  /* Electron webview 的導航控制 */
+  const wvBack=()=>webviewRef.current?.goBack();
+  const wvForward=()=>webviewRef.current?.goForward();
+  const wvReload=()=>webviewRef.current?.reload();
+
+  /* 覆蓋導航函式：Electron 直接操控 webview */
+  const goBack=()=>{
+    if(IS_ELECTRON&&webviewRef.current){wvBack();setHistIdx(i=>Math.max(0,i-1));return;}
+    if(histIdx<=0) return;
+    const prev=history[histIdx-1];
+    setHistIdx(i=>i-1);
+    setBlocked(false); setInputUrl(prev); setLoadedUrl(prev); startLoadAnim();
+  };
+  const goForward=()=>{
+    if(IS_ELECTRON&&webviewRef.current){wvForward();setHistIdx(i=>Math.min(history.length-1,i+1));return;}
+    if(histIdx>=history.length-1) return;
+    const next=history[histIdx+1];
+    setHistIdx(i=>i+1);
+    setBlocked(false); setInputUrl(next); setLoadedUrl(next); startLoadAnim();
+  };
+  const reload=()=>{
+    if(IS_ELECTRON&&webviewRef.current){wvReload();startLoadAnim();return;}
+    if(!loadedUrl) return;
+    setBlocked(false); setLoadedUrl(''); startLoadAnim();
+    setTimeout(()=>setLoadedUrl(loadedUrl),50);
+  };
+
+  /* 書籤 */
+  const addBookmark=()=>{
+    if(!loadedUrl||bookmarks.find(b=>b.url===loadedUrl)) return;
+    const updated=[{url:loadedUrl,title:loadedUrl.replace(/^https?:\/\//,'').slice(0,30)},...bookmarks].slice(0,20);
+    setBookmarks(updated); DB.set('browserBookmarks',updated);
+  };
+  const removeBookmark=url=>{
+    const updated=bookmarks.filter(b=>b.url!==url);
+    setBookmarks(updated); DB.set('browserBookmarks',updated);
+  };
+  const isBookmarked=loadedUrl&&bookmarks.some(b=>b.url===loadedUrl);
+
+  const canBack=histIdx>0;
+  const canFwd=histIdx<history.length-1;
+  const SANDBOX='allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation';
+
+  /* 小圖示按鈕 */
+  const NavBtn=({disabled,onClick,children,title})=>
+    h('button',{className:'browser-nav-btn',disabled,onClick,title},children);
+
+  /* ── 渲染：三層自動切換 ── */
+  const renderViewport=()=>{
+    if(!loadedUrl) return null;
+
+    /* 1. Electron → <webview>（繞過所有 X-Frame 限制）*/
+    if(IS_ELECTRON){
+      return h('webview',{
+        ref:webviewRef,
+        key:loadedUrl,
+        src:loadedUrl,
+        allowpopups:'true',
+        useragent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        /* webview 必須 absolute fill，className 對 Electron 自訂元素無效 */
+        style:{
+          position:'absolute',
+          top:0,left:0,right:0,bottom:0,
+          width:'100%',height:'100%',
+          border:'none',display:'flex',
+          background:'#fff',
+        },
+      });
+    }
+
+    /* 2. 被封鎖提示（iframe 模式才會出現）*/
+    if(blocked){
+      return h('div',{className:'browser-blocked'},
+        h('div',{className:'browser-blocked-icon'},'🚫'),
+        h('div',{className:'browser-blocked-title'},'此網站無法嵌入顯示'),
+        h('div',{className:'browser-blocked-msg'},'該網站設定了 X-Frame-Options 或 CSP，拒絕 iframe 嵌入。'),
+        h('div',{style:{display:'flex',gap:'10px',flexWrap:'wrap',justifyContent:'center',marginTop:'8px'}},
+          h('a',{className:'browser-blocked-link',href:loadedUrl,target:'_blank',rel:'noopener noreferrer'},'在瀏覽器中開啟 ↗'),
+          h('button',{className:'browser-blocked-link',style:{border:'1px solid var(--border)',background:'var(--surface2)',cursor:'pointer'},onClick:()=>{setBlocked(false);setLoadedUrl('');}}, '返回首頁')
+        )
+      );
+    }
+
+    /* 3. PWA / 網頁版 → <iframe> */
+    return h('iframe',{
+      ref:iframeRef,
+      key:loadedUrl,
+      src:loadedUrl,
+      className:'browser-iframe',
+      sandbox:SANDBOX,
+      onLoad:onIframeLoad,
+      onError:onIframeError,
+      title:'browser',
+      referrerPolicy:'no-referrer-when-downgrade',
+    });
+  };
+
+  return h('div',null,
+    h('div',{className:'page-header'},
+      h('div',{className:'section-title'},'瀏覽器'),
+      h('div',{className:'section-meta'},IS_ELECTRON?'Electron WebView':IS_CAPACITOR?'Native WebView':'iframe 模式')
+    ),
+    h('div',{className:'browser-wrap'},
+      /* ── 工具列 ── */
+      h('div',{className:'browser-bar'},
+        h(NavBtn,{disabled:!canBack,onClick:goBack,title:'上一頁'},
+          h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:'2.5',strokeLinecap:'round',strokeLinejoin:'round',style:{width:16,height:16}},h('polyline',{points:'15 18 9 12 15 6'}))
+        ),
+        h(NavBtn,{disabled:!canFwd,onClick:goForward,title:'下一頁'},
+          h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:'2.5',strokeLinecap:'round',strokeLinejoin:'round',style:{width:16,height:16}},h('polyline',{points:'9 18 15 12 9 6'}))
+        ),
+        h(NavBtn,{disabled:!loadedUrl,onClick:reload,title:'重新整理'},
+          h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:'2.5',strokeLinecap:'round',strokeLinejoin:'round',style:{width:16,height:16,animation:loading?'spin 0.8s linear infinite':'none'}},
+            h('polyline',{points:'23 4 23 10 17 10'}),h('path',{d:'M20.49 15a9 9 0 11-2.12-9.36L23 10'})
+          )
+        ),
+        h('div',{className:'browser-url-wrap'},
+          h('div',{className:'browser-url-icon'},
+            h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:'2',strokeLinecap:'round',strokeLinejoin:'round',style:{width:14,height:14,opacity:0.5}},
+              h('circle',{cx:'12',cy:'12',r:'10'}),h('line',{x1:'2',y1:'12',x2:'22',y2:'12'}),h('path',{d:'M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z'})
+            )
+          ),
+          h('input',{
+            className:'browser-url-input',type:'text',
+            placeholder:'輸入網址或搜尋...',
+            value:inputUrl,
+            onChange:e=>setInputUrl(e.target.value),
+            onKeyDown,onFocus:e=>e.target.select(),spellCheck:false,
+          }),
+          h('button',{className:'browser-go-btn',onClick:()=>navigate(inputUrl)},'前往')
+        ),
+        h(NavBtn,{onClick:addBookmark,title:isBookmarked?'已加入書籤':'加入書籤',disabled:!loadedUrl||isBookmarked},
+          h('svg',{viewBox:'0 0 24 24',fill:isBookmarked?'var(--accent)':'none',stroke:isBookmarked?'var(--accent)':'currentColor',strokeWidth:'2',style:{width:16,height:16}},
+            h('path',{d:'M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z'})
+          )
+        ),
+        h(NavBtn,{onClick:()=>setShowBookmarks(v=>!v),title:'書籤'},
+          h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:showBookmarks?'var(--accent)':'currentColor',strokeWidth:'2',style:{width:16,height:16}},
+            h('line',{x1:'8',y1:'6',x2:'21',y2:'6'}),h('line',{x1:'8',y1:'12',x2:'21',y2:'12'}),h('line',{x1:'8',y1:'18',x2:'21',y2:'18'}),
+            h('line',{x1:'3',y1:'6',x2:'3.01',y2:'6'}),h('line',{x1:'3',y1:'12',x2:'3.01',y2:'12'}),h('line',{x1:'3',y1:'18',x2:'3.01',y2:'18'})
+          )
+        ),
+        loadedUrl&&h('a',{href:loadedUrl,target:'_blank',rel:'noopener noreferrer',className:'browser-nav-btn',title:'在瀏覽器中開啟',style:{display:'flex',alignItems:'center',justifyContent:'center',textDecoration:'none'}},
+          h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:'2',strokeLinecap:'round',strokeLinejoin:'round',style:{width:16,height:16}},
+            h('path',{d:'M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6'}),
+            h('polyline',{points:'15 3 21 3 21 9'}),h('line',{x1:'10',y1:'14',x2:'21',y2:'3'})
+          )
+        )
+      ),
+
+      /* ── 書籤下拉列 ── */
+      showBookmarks&&h('div',{className:'browser-bookmark-bar'},
+        bookmarks.length===0
+          ? h('div',{style:{fontSize:'12px',color:'var(--text3)',padding:'8px 12px'}},'尚無書籤，點 ☆ 加入')
+          : bookmarks.map(b=>
+              h('div',{key:b.url,className:'browser-bookmark-item'},
+                h('button',{className:'browser-bookmark-btn',onClick:()=>navigate(b.url)},b.title),
+                h('button',{className:'browser-bookmark-del',onClick:()=>removeBookmark(b.url)},'×')
+              )
+            )
+      ),
+
+      /* ── 快速連結（首頁）── */
+      !loadedUrl&&h('div',{className:'browser-quick-bar'},
+        QUICK_SITES.map(s=>h('button',{key:s.url,className:'browser-quick-btn',onClick:()=>navigate(s.url)},s.label))
+      ),
+
+      /* ── 主視窗 ── */
+      h('div',{className:'browser-frame-wrap'},
+        loading&&h('div',{className:'browser-loading-bar',style:{width:`${loadPct}%`}}),
+        !loadedUrl&&h('div',{className:'browser-blocked'},
+          h('div',{className:'browser-blocked-icon'},'🌐'),
+          h('div',{className:'browser-blocked-title'},'OmniFlow 瀏覽器'),
+          h('div',{className:'browser-blocked-msg'},'在上方輸入網址或搜尋關鍵字，按 Enter 或「前往」'),
+          IS_ELECTRON
+            ? h('div',{className:'browser-blocked-msg',style:{fontSize:'11px',color:'var(--accent)',marginTop:'4px'}},'✅ Electron WebView 模式：支援所有網站')
+            : h('div',{className:'browser-blocked-msg',style:{fontSize:'11px',color:'var(--text3)',marginTop:'4px'}},'⚠️ 部分網站因 X-Frame-Options 限制無法嵌入')
+        ),
+        renderViewport(),
+        loadedUrl&&!blocked&&h('div',{className:'browser-status'},loadedUrl)
+      )
     )
   );
 }

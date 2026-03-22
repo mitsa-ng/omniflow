@@ -15,6 +15,8 @@ function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      webviewTag: true,         
+      preload: path.join(__dirname, 'preload.js'),
       webSecurity: true,
     },
     // macOS 風格標題列
