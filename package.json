@@ -3,12 +3,11 @@
   "version": "1.2.0",
   "description": "OmniFlow 模組化個人助理",
   "main": "main.js",
-  "scripts": {
-    "start": "electron .",
-    "build:win": "electron-builder --win --publish never",
-    "build:mac": "electron-builder --mac --publish never",
-    "build:linux": "electron-builder --linux --publish never"
-  },
+"scripts": {
+  "start": "electron .",
+  "build:win": "electron-builder --win --publish never",
+  "build:mac": "electron-builder --mac --publish never"
+},
   "dependencies": {},
   "devDependencies": {
     "@capacitor/android": "^6.0.0",
