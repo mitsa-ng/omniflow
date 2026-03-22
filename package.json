@@ -9,11 +9,8 @@
     "build:mac": "electron-builder --mac --publish never",
     "build:linux": "electron-builder --linux --publish never"
   },
+  "dependencies": {},
   "devDependencies": {
-    "electron": "^30.0.0",
-    "electron-builder": "^24.0.0"
-  },
-  "dependencies": {
     "@capacitor/android": "^6.0.0",
     "@capacitor/cli": "^6.0.0",
     "@capacitor/core": "^6.0.0",
@@ -22,15 +19,8 @@
   "build": {
     "appId": "com.omniflow.app",
     "productName": "OmniFlow",
-    "copyright": "OmniFlow",
-    "directories": {
-      "output": "dist-electron"
-    },
-    "files": [
-      "www/**/*",
-      "main.js"
-    ],
-    "extraResources": [],
+    "directories": { "output": "dist-electron" },
+    "files": ["www/**/*", "main.js"],
     "win": {
       "icon": "resources/icon.ico",
       "target": [
@@ -41,8 +31,6 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "installerIcon": "resources/icon.ico",
-      "installerHeaderIcon": "resources/icon.ico",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "OmniFlow"
@@ -50,18 +38,8 @@
     "mac": {
       "icon": "resources/icon.icns",
       "category": "public.app-category.productivity",
-      "target": [
-        { "target": "dmg", "arch": ["x64", "arm64"] }
-      ],
+      "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }],
       "darkModeSupport": true
-    },
-    "dmg": {
-      "title": "OmniFlow",
-      "background": null,
-      "contents": [
-        { "x": 130, "y": 220 },
-        { "x": 410, "y": 220, "type": "link", "path": "/Applications" }
-      ]
     },
     "linux": {
       "icon": "resources/icon.png",
