@@ -3683,7 +3683,9 @@ function Browser(){
         src:loadedUrl,
         allowpopups:'true',
         allowfullscreen:'true',
-        webpreferences:'autoplayPolicy=no-user-gesture-required',
+        allowfileaccess:'true',
+        enablewebviewoptions:'true',
+        webpreferences:'autoplayPolicy=no-user-gesture-required,fileAccess=true,defaultEncoding=utf-8',
         partition:'persist:browser',
         useragent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         style:{

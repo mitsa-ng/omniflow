@@ -8,4 +8,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setJellyfinHost: (host) => {
     ipcRenderer.send('set-jellyfin-host', host);
   },
+
+  /* 檔案選擇對話框 */
+  selectFiles: (options) => {
+    return ipcRenderer.invoke('select-files', options);
+  },
 });
