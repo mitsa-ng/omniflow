@@ -2,14 +2,13 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>OmniFlow</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* ── Preset themes ── */
+html,body{margin:0;padding:0;height:100vh;height:100dvh;overflow:hidden;touch-action:manipulation;-webkit-overflow-scrolling:touch;}
+#root{height:100vh;height:100dvh;}
 [data-theme="lime"]{--accent:#c8f264;--accent-rgb:200,242,100;--accent-fg:#0e0f11;--bg:#0e0f11;--surface:#16181c;--surface2:#1e2028;--border:#2a2d35;--text:#e8eaf0;--text2:#8b8fa8;--text3:#5a5e73;}
 [data-theme="sky"]{--accent:#38bdf8;--accent-rgb:56,189,248;--accent-fg:#0a0f1a;--bg:#0a0f1a;--surface:#111827;--surface2:#1a2235;--border:#1e3a5f;--text:#e2e8f0;--text2:#7899bb;--text3:#4a6480;}
 [data-theme="rose"]{--accent:#fb7185;--accent-rgb:251,113,133;--accent-fg:#fff;--bg:#120a0e;--surface:#1c1118;--surface2:#261820;--border:#3d1f2a;--text:#f0e6ea;--text2:#a87888;--text3:#6b4a55;}
@@ -28,7 +27,7 @@ body{background:var(--bg);}
 
 /* ── BG image layer ── */
 .bg-layer{position:fixed;inset:0;z-index:0;background-size:cover;background-position:center;pointer-events:none;}
-.app{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;}
+.app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;}
 
 /* ── Shell ── */
 .header{
@@ -45,7 +44,7 @@ body{background:var(--bg);}
 .header-logo{font-size:20px;font-weight:800;letter-spacing:-0.5px;}
 .header-logo span{color:var(--accent);}
 .header-time{font-family:'DM Mono',monospace;font-size:12px;color:var(--text2);}
-.app-body{flex:1;display:flex;overflow:hidden;}
+.app-body{flex:1;display:flex;overflow:hidden;min-height:0;}
 .sidebar{
   display:none; /* hidden by default; shown only on desktop/tablet ≥768px */
   width:var(--sidebar-w);background:rgba(var(--surface-rgb,22,24,28),0.9);
@@ -329,7 +328,7 @@ textarea.form-input{resize:vertical;min-height:100px;line-height:1.6;}
 .repeat-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700;background:rgba(var(--accent-rgb),0.12);color:var(--accent);letter-spacing:0.3px;}
 .note-color-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
 /* ── Notion 風格筆記編輯器 ── */
-.note-page{display:flex;flex-direction:column;height:100%;min-height:calc(100vh - 120px);}
+.note-page{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:calc(100vh - 120px);}
 .note-page-header{display:flex;align-items:center;justify-content:space-between;padding:0 0 12px;gap:8px;flex-shrink:0;}
 .note-page-back{background:none;border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'Syne',sans-serif;transition:all 0.15s;}
 .note-page-back:hover{border-color:var(--accent);color:var(--accent);}
@@ -687,8 +686,8 @@ textarea.form-input{resize:vertical;min-height:100px;line-height:1.6;}
 /* ══════════════════════════════════════════
    BROWSER CSS
  ══════════════════════════════════════════ */
-.browser-wrap{display:flex;flex-direction:column;height:calc(100vh - var(--header-h) - var(--nav-h) - 48px - 56px);min-height:400px;overflow:hidden;}
-@media(min-width:768px){.browser-wrap{height:calc(100vh - 56px - 80px);}}
+.browser-wrap{display:flex;flex-direction:column;height:calc(100vh - var(--header-h) - var(--nav-h) - 48px - 56px);height:calc(100dvh - var(--header-h) - var(--nav-h) - 48px - 56px);min-height:400px;overflow:hidden;}
+@media(min-width:768px){.browser-wrap{height:calc(100vh - 56px - 80px);height:calc(100dvh - 56px - 80px);}}
 /* 瀏覽器頁面時移除 content 的 padding，讓 iframe 貼邊 */
 .content.browser-active{padding:12px 16px 0 !important;}
 @media(min-width:768px){.content.browser-active{padding:16px 20px 0 !important;}}
