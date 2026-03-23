@@ -17,7 +17,7 @@
 [data-theme="violet"]{--accent:#a78bfa;--accent-rgb:167,139,250;--accent-fg:#fff;--bg:#0c0a14;--surface:#14111e;--surface2:#1c1828;--border:#2e2645;--text:#ece8f5;--text2:#8878b8;--text3:#534878;}
 [data-theme="light"]{--accent:#16a34a;--accent-rgb:22,163,74;--accent-fg:#fff;--bg:#f4f6f8;--surface:#ffffff;--surface2:#f0f2f5;--border:#dde2e8;--text:#1a1e2e;--text2:#6b7280;--text3:#9ca3af;}
 [data-theme="custom"]{--accent:var(--custom-accent,#c8f264);--accent-rgb:var(--custom-accent-rgb,200,242,100);--accent-fg:var(--custom-accent-fg,#0e0f11);--bg:var(--custom-bg,#0e0f11);--surface:var(--custom-surface,#16181c);--surface2:var(--custom-surface2,#1e2028);--border:var(--custom-border,#2a2d35);--text:var(--custom-text,#e8eaf0);--text2:var(--custom-text2,#8b8fa8);--text3:var(--custom-text3,#5a5e73);}
-:root{--danger:#ff6b6b;--warn:#ffd166;--accent2:#64b5f6;--radius:12px;--safe-bottom:env(safe-area-inset-bottom,0px);--nav-h:64px;--header-h:56px;--sidebar-w:220px;}
+:root{--danger:#ff6b6b;--warn:#ffd166;--accent2:#64b5f6;--radius:12px;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px);--nav-h:64px;--header-h:56px;--sidebar-w:220px;}
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{height:100%;color:var(--text);font-family:'Syne','Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;overflow:hidden;}
 body{background:var(--bg);}
@@ -28,12 +28,13 @@ body{background:var(--bg);}
 
 /* ── BG image layer ── */
 .bg-layer{position:fixed;inset:0;z-index:0;background-size:cover;background-position:center;pointer-events:none;}
-.app{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;}
+.app{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;padding-top:max(0px,var(--safe-top));padding-bottom:max(0px,var(--safe-bottom));padding-left:max(0px,var(--safe-left));padding-right:max(0px,var(--safe-right));}
 
 /* ── Shell ── */
 .header{
   display:none; /* hidden by default; shown only on mobile */
   height:var(--header-h);padding:0 20px;
+  padding-top:var(--safe-top);
   align-items:center;justify-content:space-between;
   border-bottom:1px solid var(--border);
   background:rgba(var(--bg-rgb,14,15,17),0.85);
@@ -161,9 +162,9 @@ body{background:var(--bg);}
 .event-time{font-size:12px;color:var(--text2);font-family:'DM Mono',monospace;margin-top:2px;}
 
 /* ── FAB ── */
-.fab{position:fixed;bottom:calc(var(--nav-h) + var(--safe-bottom) + 16px);right:20px;width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--accent-fg);border:none;font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 24px rgba(var(--accent-rgb),0.45);transition:transform 0.15s;z-index:10;-webkit-tap-highlight-color:transparent;}
+.fab{position:fixed;bottom:calc(var(--nav-h) + var(--safe-bottom) + 16px);right:calc(20px + var(--safe-right));width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--accent-fg);border:none;font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 24px rgba(var(--accent-rgb),0.45);transition:transform 0.15s;z-index:10;-webkit-tap-highlight-color:transparent;}
 .fab:active{transform:scale(0.92);}
-@media(min-width:900px){.fab{bottom:24px;right:32px;}}
+@media(min-width:900px){.fab{bottom:calc(24px + var(--safe-bottom));right:calc(32px + var(--safe-right));}}
 
 /* ── Transactions ── */
 .txn-list{display:flex;flex-direction:column;gap:8px;}
@@ -686,9 +687,9 @@ textarea.form-input{resize:vertical;min-height:100px;line-height:1.6;}
 
 /* ══════════════════════════════════════════
    BROWSER CSS
-══════════════════════════════════════════ */
-.browser-wrap{display:flex;flex-direction:column;height:calc(100vh - var(--header-h) - var(--nav-h) - 48px - 56px);min-height:400px;overflow:hidden;}
-@media(min-width:768px){.browser-wrap{height:calc(100vh - 56px - 80px);}}
+ ══════════════════════════════════════════ */
+.browser-wrap{display:flex;flex-direction:column;height:calc(100vh - var(--header-h) - var(--nav-h) - 48px - 56px - var(--safe-top) - var(--safe-bottom));min-height:400px;overflow:hidden;}
+@media(min-width:768px){.browser-wrap{height:calc(100vh - 56px - 80px - var(--safe-top) - var(--safe-bottom));}}
 /* 瀏覽器頁面時移除 content 的 padding，讓 iframe 貼邊 */
 .content.browser-active{padding:12px 16px 0 !important;}
 @media(min-width:768px){.content.browser-active{padding:16px 20px 0 !important;}}
