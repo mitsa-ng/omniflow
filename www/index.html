@@ -6,6 +6,36 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>OmniFlow</title>
+<script>
+(function() {
+  function setCssVar(name, value) {
+    document.documentElement.style.setProperty(name, value);
+  }
+  var safeTop = '0px', safeBottom = '0px', safeLeft = '0px', safeRight = '0px';
+  if (CSS && CSS.supports('padding-top: env(safe-area-inset-top)')) {
+    safeTop = 'env(safe-area-inset-top)';
+    safeBottom = 'env(safe-area-inset-bottom)';
+    safeLeft = 'env(safe-area-inset-left)';
+    safeRight = 'env(safe-area-inset-right)';
+  } else {
+    var style = document.createElement('style');
+    var computed = window.getComputedStyle(document.documentElement);
+    var check = document.createElement('div');
+    check.style.paddingTop = 'env(safe-area-inset-top)';
+    check.style.paddingBottom = 'env(safe-area-inset-bottom)';
+    document.head.appendChild(check);
+    var paddingTop = window.getComputedStyle(check).paddingTop;
+    var paddingBottom = window.getComputedStyle(check).paddingBottom;
+    document.head.removeChild(check);
+    if (paddingTop && paddingTop !== '0px' && paddingTop !== 'auto') safeTop = paddingTop;
+    if (paddingBottom && paddingBottom !== '0px' && paddingBottom !== 'auto') safeBottom = paddingBottom;
+  }
+  setCssVar('--safe-top', safeTop);
+  setCssVar('--safe-bottom', safeBottom);
+  setCssVar('--safe-left', safeLeft);
+  setCssVar('--safe-right', safeRight);
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
