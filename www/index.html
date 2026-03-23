@@ -328,7 +328,48 @@ textarea.form-input{resize:vertical;min-height:100px;line-height:1.6;}
 /* ── 待辦重複任務 ── */
 .repeat-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700;background:rgba(var(--accent-rgb),0.12);color:var(--accent);letter-spacing:0.3px;}
 .note-color-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
-.note-editor{width:100%;min-height:200px;resize:vertical;}
+/* ── Notion 風格筆記編輯器 ── */
+.note-page{display:flex;flex-direction:column;height:100%;min-height:calc(100vh - 120px);}
+.note-page-header{display:flex;align-items:center;justify-content:space-between;padding:0 0 12px;gap:8px;flex-shrink:0;}
+.note-page-back{background:none;border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'Syne',sans-serif;transition:all 0.15s;}
+.note-page-back:hover{border-color:var(--accent);color:var(--accent);}
+.note-title-input{width:100%;background:none;border:none;outline:none;font-size:26px;font-weight:800;color:var(--text);font-family:'Syne',sans-serif;padding:8px 0;line-height:1.2;placeholder-color:var(--text3);}
+.note-title-input::placeholder{color:var(--text3);}
+.note-color-strip{display:flex;gap:6px;align-items:center;padding:8px 0;flex-shrink:0;}
+.note-color-strip-dot{width:22px;height:22px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all 0.15s;flex-shrink:0;}
+.note-color-strip-dot.sel{border-color:var(--text);transform:scale(1.2);}
+/* Markdown 工具列 */
+.note-toolbar{display:flex;gap:2px;flex-wrap:wrap;padding:6px 4px;background:var(--surface2);border:1px solid var(--border);border-bottom:none;border-radius:10px 10px 0 0;flex-shrink:0;}
+.note-tb-btn{background:none;border:none;color:var(--text2);cursor:pointer;padding:4px 8px;border-radius:6px;font-size:13px;font-family:'Syne',sans-serif;transition:all 0.12s;white-space:nowrap;}
+.note-tb-btn:hover{background:rgba(var(--accent-rgb),0.12);color:var(--accent);}
+.note-tb-sep{width:1px;background:var(--border);margin:2px 4px;flex-shrink:0;}
+/* 分頁切換 */
+.note-tabs{display:flex;gap:4px;padding:8px 0 4px;flex-shrink:0;}
+.note-tab{background:none;border:none;font-family:'Syne',sans-serif;font-size:12px;font-weight:600;color:var(--text3);cursor:pointer;padding:4px 10px;border-radius:8px;transition:all 0.15s;}
+.note-tab.active{background:rgba(var(--accent-rgb),0.12);color:var(--accent);}
+/* Markdown 輸入區 */
+.note-md-editor{width:100%;flex:1;min-height:320px;resize:none;background:var(--surface2);border:1px solid var(--border);border-radius:0 0 10px 10px;color:var(--text);font-family:'DM Mono',monospace;font-size:13.5px;line-height:1.8;padding:14px 16px;outline:none;box-sizing:border-box;transition:border-color 0.15s;}
+.note-md-editor:focus{border-color:var(--accent);}
+/* Markdown 預覽 */
+.note-md-preview{flex:1;min-height:320px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-y:auto;line-height:1.8;font-size:14px;color:var(--text);}
+.note-md-preview h1{font-size:24px;font-weight:800;margin:0 0 12px;color:var(--text);}
+.note-md-preview h2{font-size:18px;font-weight:700;margin:16px 0 8px;color:var(--text);}
+.note-md-preview h3{font-size:15px;font-weight:700;margin:12px 0 6px;color:var(--text);}
+.note-md-preview strong{font-weight:700;color:var(--text);}
+.note-md-preview em{font-style:italic;color:var(--text2);}
+.note-md-preview code{background:rgba(var(--accent-rgb),0.1);border-radius:4px;padding:1px 5px;font-family:'DM Mono',monospace;font-size:12px;color:var(--accent);}
+.note-md-preview pre{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;overflow-x:auto;margin:8px 0;}
+.note-md-preview pre code{background:none;padding:0;color:var(--text2);}
+.note-md-preview blockquote{border-left:3px solid var(--accent);padding:4px 12px;margin:8px 0;color:var(--text2);background:rgba(var(--accent-rgb),0.05);border-radius:0 6px 6px 0;}
+.note-md-preview ul,.note-md-preview ol{padding-left:20px;margin:6px 0;}
+.note-md-preview li{margin:3px 0;}
+.note-md-preview hr{border:none;border-top:1px solid var(--border);margin:12px 0;}
+.note-md-preview a{color:var(--accent);text-decoration:none;}
+.note-md-preview a:hover{text-decoration:underline;}
+.note-md-preview p{margin:4px 0;}
+.note-md-preview input[type=checkbox]{accent-color:var(--accent);margin-right:6px;}
+/* 卡片預覽時顯示 md 內容 */
+.note-card-md{font-size:12px;color:var(--text2);line-height:1.5;flex:1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;white-space:pre-wrap;}
 .note-colors{display:flex;gap:8px;flex-wrap:wrap;}
 .note-color-btn{width:28px;height:28px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all 0.15s;}
 .note-color-btn.selected{border-color:var(--text);transform:scale(1.15);}
@@ -673,11 +714,23 @@ textarea.form-input{resize:vertical;min-height:100px;line-height:1.6;}
 .browser-blocked-link{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:10px;background:rgba(var(--accent-rgb),0.12);border:1px solid rgba(var(--accent-rgb),0.3);color:var(--accent);font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;transition:all 0.15s;}
 .browser-blocked-link:hover{background:rgba(var(--accent-rgb),0.22);}
 .browser-bookmark-bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 8px;border-bottom:1px solid var(--border);margin-bottom:6px;}
-.browser-bookmark-item{display:flex;align-items:center;gap:2px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.browser-bookmark-item{display:flex;align-items:center;gap:2px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:opacity 0.2s,border-color 0.15s;cursor:grab;}
+.browser-bookmark-item.dragging{opacity:0.4;}
+.browser-bookmark-item.drag-over{border-color:var(--accent);background:rgba(var(--accent-rgb),0.08);}
+.browser-bookmark-item:hover{border-color:var(--accent);}
 .browser-bookmark-btn{padding:5px 10px;border:none;background:transparent;color:var(--text2);font-size:12px;font-family:'Syne',sans-serif;cursor:pointer;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;transition:color 0.15s;}
 .browser-bookmark-btn:hover{color:var(--accent);}
+.browser-bookmark-edit{padding:4px 5px;border:none;border-left:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;font-size:11px;transition:color 0.15s;}
+.browser-bookmark-edit:hover{color:var(--accent);}
 .browser-bookmark-del{padding:5px 6px;border:none;border-left:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;font-size:13px;transition:color 0.15s;}
 .browser-bookmark-del:hover{color:var(--danger);}
+/* 書籤編輯 modal */
+.bookmark-edit-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;}
+.bookmark-edit-modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;}
+.bookmark-edit-title{font-size:15px;font-weight:700;color:var(--text);}
+/* 書籤上限提示 */
+.bookmark-limit-hint{font-size:11px;color:var(--text3);padding:4px 8px;}
+.bookmark-limit-full{font-size:11px;color:var(--danger);padding:4px 8px;}
 .browser-quick-bar{display:none;} /* 已移除快速連結 */
 
 
@@ -1922,9 +1975,11 @@ function Notes(){
   const [editing,setEditing]=useState(null);
   const [form,setForm]=useState({title:'',body:'',color:'#ffffff'});
   const [search,setSearch]=useState('');
+  const [previewMode,setPreviewMode]=useState(false);
+  const textareaRef=useRef(null);
   const ff=(k,v)=>setForm(p=>({...p,[k]:v}));
-  const openNew=()=>{setForm({title:'',body:'',color:'#ffffff'});setEditing('new');};
-  const openEdit=n=>{setForm({title:n.title,body:n.body,color:n.color});setEditing(n);};
+  const openNew=()=>{setForm({title:'',body:'',color:'#ffffff'});setEditing('new');setPreviewMode(false);};
+  const openEdit=n=>{setForm({title:n.title,body:n.body,color:n.color});setEditing(n);setPreviewMode(false);};
   const save=()=>{
     if(!form.title.trim()&&!form.body.trim()) return;
     let u;
@@ -1935,68 +1990,193 @@ function Notes(){
   const del=id=>{const u=notes.filter(n=>n.id!==id);setNotes(u);DB.set('notes',u);setEditing(null);};
   const fmtDate=ts=>new Date(ts).toLocaleDateString('zh-TW',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 
+  /* ── Markdown 工具列插入 helper ── */
+  const insert=(prefix,suffix='',placeholder='')=>{
+    const ta=textareaRef.current; if(!ta) return;
+    const s=ta.selectionStart, e=ta.selectionEnd;
+    const sel=form.body.slice(s,e)||placeholder;
+    const before=form.body.slice(0,s), after=form.body.slice(e);
+    const newVal=before+prefix+sel+suffix+after;
+    ff('body',newVal);
+    setTimeout(()=>{
+      ta.focus();
+      const pos=s+prefix.length+sel.length+suffix.length;
+      ta.setSelectionRange(pos,pos);
+    },10);
+  };
+  const insertLine=prefix=>{
+    const ta=textareaRef.current; if(!ta) return;
+    const s=ta.selectionStart;
+    const lineStart=form.body.lastIndexOf('\n',s-1)+1;
+    const newVal=form.body.slice(0,lineStart)+prefix+form.body.slice(lineStart);
+    ff('body',newVal);
+    setTimeout(()=>{ta.focus();ta.setSelectionRange(s+prefix.length,s+prefix.length);},10);
+  };
+
+  /* ── 簡易 Markdown 渲染 ── */
+  const renderMd=md=>{
+    if(!md) return h('div',{style:{color:'var(--text3)',fontStyle:'italic'}},'（空白筆記）');
+    const lines=md.split('\n');
+    let inCode=false, codeLines=[], result=[], key=0;
+    const flush=()=>{
+      if(codeLines.length){result.push(h('pre',{key:key++},h('code',null,codeLines.join('\n'))));codeLines=[];}
+    };
+    lines.forEach(line=>{
+      if(line.startsWith('```')){inCode=!inCode;if(!inCode)flush();return;}
+      if(inCode){codeLines.push(line);return;}
+      if(!line.trim()){result.push(h('p',{key:key++},'\u00A0'));return;}
+
+      const inline=txt=>{
+        /* 粗體、斜體、code、連結的簡易 parse */
+        const parts=[]; let remain=txt, k2=0;
+        const patterns=[
+          [/\*\*(.+?)\*\*/,'strong'],
+          [/\*(.+?)\*/,'em'],
+          [/\u0060(.+?)\u0060/,'code'],
+          [/\[(.+?)\]\((.+?)\)/,'a'],
+        ];
+        while(remain){
+          let earliest=null, eidx=Infinity;
+          patterns.forEach(([re,tag])=>{
+            const m=re.exec(remain);
+            if(m&&m.index<eidx){earliest={m,tag};eidx=m.index;}
+          });
+          if(!earliest){parts.push(remain);break;}
+          const {m,tag}=earliest;
+          if(m.index>0) parts.push(remain.slice(0,m.index));
+          if(tag==='a') parts.push(h('a',{key:k2++,href:m[2],target:'_blank'},m[1]));
+          else parts.push(h(tag,{key:k2++},m[1]));
+          remain=remain.slice(m.index+m[0].length);
+        }
+        return parts.length===1?parts[0]:h('span',null,...parts);
+      };
+
+      if(/^#{1} /.test(line)){result.push(h('h1',{key:key++},inline(line.slice(2))));return;}
+      if(/^#{2} /.test(line)){result.push(h('h2',{key:key++},inline(line.slice(3))));return;}
+      if(/^#{3} /.test(line)){result.push(h('h3',{key:key++},inline(line.slice(4))));return;}
+      if(/^> /.test(line)){result.push(h('blockquote',{key:key++},inline(line.slice(2))));return;}
+      if(/^---$/.test(line)){result.push(h('hr',{key:key++}));return;}
+      if(/^- \[x\] /i.test(line)){result.push(h('div',{key:key++},h('input',{type:'checkbox',checked:true,readOnly:true}),inline(line.slice(6))));return;}
+      if(/^- \[ \] /i.test(line)){result.push(h('div',{key:key++},h('input',{type:'checkbox',checked:false,readOnly:true}),inline(line.slice(6))));return;}
+      if(/^[-*] /.test(line)){result.push(h('li',{key:key++,style:{listStyle:'disc',marginLeft:'16px'}},inline(line.slice(2))));return;}
+      if(/^\d+\. /.test(line)){const m=line.match(/^\d+\. (.*)/);result.push(h('li',{key:key++,style:{listStyle:'decimal',marginLeft:'16px'}},inline(m[1])));return;}
+      result.push(h('p',{key:key++},inline(line)));
+    });
+    if(inCode) flush();
+    return result;
+  };
+
+  /* ── 工具列按鈕定義 ── */
+  const TB=[
+    {label:'H1',  tip:'標題一',    fn:()=>insertLine('# ')},
+    {label:'H2',  tip:'標題二',    fn:()=>insertLine('## ')},
+    {label:'H3',  tip:'標題三',    fn:()=>insertLine('### ')},
+    null,
+    {label:'B',   tip:'粗體',      fn:()=>insert('**','**','粗體文字')},
+    {label:'I',   tip:'斜體',      fn:()=>insert('*','*','斜體文字')},
+    {label:'`',   tip:'行內程式碼',fn:()=>insert('`','`','code')},
+    null,
+    {label:'> ',  tip:'引用',      fn:()=>insertLine('> ')},
+    {label:'- ',  tip:'列表',      fn:()=>insertLine('- ')},
+    {label:'☑',  tip:'待辦',      fn:()=>insertLine('- [ ] ')},
+    {label:'```', tip:'程式碼區塊',fn:()=>insert('```\n','\n```','code')},
+    {label:'---', tip:'分隔線',    fn:()=>{ff('body',(form.body||'')+'\n---\n');}},
+  ];
+
   /* 搜尋過濾 */
   const q=search.trim().toLowerCase();
   const filtered=q
     ? notes.filter(n=>(n.title||'').toLowerCase().includes(q)||(n.body||'').toLowerCase().includes(q))
     : notes;
 
-  /* 高亮關鍵字 helper */
+  /* 高亮關鍵字 */
   const highlight=(text)=>{
     if(!q||!text) return text;
     const idx=text.toLowerCase().indexOf(q);
     if(idx<0) return text;
-    return h('span',null,
-      text.slice(0,idx),
-      h('mark',{className:'note-highlight'},text.slice(idx,idx+q.length)),
-      text.slice(idx+q.length)
-    );
+    return h('span',null,text.slice(0,idx),h('mark',{className:'note-highlight'},text.slice(idx,idx+q.length)),text.slice(idx+q.length));
   };
+
+  /* ── 編輯頁面 ── */
   if(editing!==null){
     const isNew=editing==='new';
-    return h('div',null,
-      h('div',{className:'page-header'},
-        h('div',{style:{display:'flex',alignItems:'center',gap:'12px'}},
-          h('button',{className:'btn-cancel',style:{width:'auto',marginTop:0,padding:'8px 14px'},onClick:()=>setEditing(null)},'← 返回'),
-          h('div',{className:'section-title',style:{marginBottom:0}},isNew?'新增筆記':'編輯筆記')
+    return h('div',{className:'note-page'},
+      /* header */
+      h('div',{className:'note-page-header'},
+        h('div',{style:{display:'flex',alignItems:'center',gap:'8px'}},
+          h('button',{className:'note-page-back',onClick:()=>setEditing(null)},'← 返回'),
+          /* 色點列 */
+          h('div',{className:'note-color-strip'},
+            NOTE_COLORS.map(c=>h('div',{key:c,className:`note-color-strip-dot ${form.color===c?'sel':''}`,style:{background:c,borderColor:form.color===c?'var(--text)':'transparent'},onClick:()=>ff('color',c)}))
+          )
         ),
-        !isNew&&h('button',{className:'delete-btn',style:{width:'36px',height:'36px'},onClick:()=>del(editing.id)},Ic({d:SVG_PATHS.trash,size:14}))
+        h('div',{style:{display:'flex',alignItems:'center',gap:'6px'}},
+          /* 編輯/預覽切換 */
+          h('div',{className:'note-tabs'},
+            h('button',{className:`note-tab ${!previewMode?'active':''}`,onClick:()=>setPreviewMode(false)},'編輯'),
+            h('button',{className:`note-tab ${previewMode?'active':''}`,onClick:()=>setPreviewMode(true)},'預覽')
+          ),
+          h('button',{className:'btn-primary',style:{marginTop:0,padding:'6px 16px',fontSize:'13px'},onClick:save},'儲存'),
+          !isNew&&h('button',{className:'delete-btn',style:{width:'32px',height:'32px'},onClick:()=>del(editing.id)},Ic({d:SVG_PATHS.trash,size:13}))
+        )
       ),
-      h('div',{className:'card'},
-        h('div',{className:'form-group'},h('label',{className:'form-label'},'標題'),h('input',{className:'form-input',type:'text',placeholder:'筆記標題',value:form.title,onChange:e=>ff('title',e.target.value),style:{fontSize:'18px',fontWeight:'700'}})),
-        h('div',{className:'form-group'},h('label',{className:'form-label'},'顏色標籤'),
-          h('div',{className:'note-colors'},NOTE_COLORS.map(c=>h('div',{key:c,className:`note-color-btn ${form.color===c?'selected':''}`,style:{background:c,borderColor:form.color===c?'var(--text)':'transparent'},onClick:()=>ff('color',c)})))
-        ),
-        h('div',{className:'form-group'},h('label',{className:'form-label'},'內容'),
-          h('textarea',{className:'form-input note-editor',placeholder:'在這裡寫下你的想法...',value:form.body,onChange:e=>ff('body',e.target.value)})
-        ),
-        h('button',{className:'btn-primary',onClick:save},'儲存筆記'),
+
+      /* 標題 */
+      h('input',{
+        className:'note-title-input',
+        placeholder:'筆記標題...',
+        value:form.title,
+        onChange:e=>ff('title',e.target.value),
+        style:{borderLeft:`4px solid ${form.color}`,paddingLeft:'12px'},
+      }),
+
+      /* 工具列（編輯模式才顯示）*/
+      !previewMode&&h('div',{className:'note-toolbar'},
+        TB.map((btn,i)=>btn===null
+          ? h('div',{key:'sep'+i,className:'note-tb-sep'})
+          : h('button',{key:btn.label,className:'note-tb-btn',title:btn.tip,onClick:btn.fn},btn.label)
+        )
       ),
-      h('div',{className:'spacer'})
+
+      /* 編輯區 / 預覽區 */
+      previewMode
+        ? h('div',{className:'note-md-preview'},renderMd(form.body))
+        : h('textarea',{
+            ref:textareaRef,
+            className:'note-md-editor',
+            placeholder:'使用 Markdown 語法寫下你的想法...\n# 標題一  ## 標題二\n**粗體**  *斜體*  `code`\n- 列表  - [ ] 待辦\n> 引用  --- 分隔線',
+            value:form.body,
+            onChange:e=>ff('body',e.target.value),
+            onKeyDown:e=>{
+              /* Tab 鍵插入兩個空格 */
+              if(e.key==='Tab'){
+                e.preventDefault();
+                const ta=e.target;
+                const s=ta.selectionStart;
+                const newVal=form.body.slice(0,s)+'  '+form.body.slice(ta.selectionEnd);
+                ff('body',newVal);
+                setTimeout(()=>ta.setSelectionRange(s+2,s+2),10);
+              }
+            },
+          })
     );
   }
+
+  /* ── 列表頁面 ── */
   return h('div',null,
     h('div',{className:'page-header'},
       h('div',{className:'section-title'},'筆記'),
       h('div',{className:'section-meta'},q?`${filtered.length} / ${notes.length} 則`:`${notes.length} 則`)
     ),
-    /* 搜尋框 */
     notes.length>0&&h('div',{className:'note-search-wrap'},
       h('div',{className:'note-search-icon'},
         h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:'2',strokeLinecap:'round',strokeLinejoin:'round',style:{width:15,height:15}},
           h('circle',{cx:'11',cy:'11',r:'8'}),h('line',{x1:'21',y1:'21',x2:'16.65',y2:'16.65'})
         )
       ),
-      h('input',{
-        className:'note-search-input',
-        type:'text',
-        placeholder:'搜尋標題或內容...',
-        value:search,
-        onChange:e=>setSearch(e.target.value),
-      }),
+      h('input',{className:'note-search-input',type:'text',placeholder:'搜尋標題或內容...',value:search,onChange:e=>setSearch(e.target.value)}),
       search&&h('button',{className:'note-search-clear',onClick:()=>setSearch('')},'×')
     ),
-    /* 搜尋無結果 */
     q&&filtered.length===0
       ? h('div',{className:'empty-state'},h('div',{className:'emoji'},'🔍'),h('p',null,`找不到「${search}」相關筆記`))
       : notes.length===0
@@ -2007,7 +2187,19 @@ function Notes(){
                 h('div',{className:'note-color-dot',style:{background:n.color}}),
                 h('div',{className:'note-card-title'},highlight(n.title||'（無標題）'))
               ),
-              h('div',{className:'note-card-body'},highlight(n.body)),
+              /* 卡片預覽：去除 Markdown 符號後顯示 */
+              h('div',{className:'note-card-md'},highlight((()=>{
+                const raw=(n.body||'');
+                return raw
+                  .replace(/^#{1,3} /gm,'')
+                  .replace(/\*\*(.+?)\*\*/g,'$1')
+                  .replace(/\*(.+?)\*/g,'$1')
+                  .replace(/\u0060(.+?)\u0060/g,'$1')
+                  .replace(/^[-*] /gm,'')
+                  .replace(/^> /gm,'')
+                  .replace(/---/g,'')
+                  .trim();
+              })())),
               h('div',{className:'note-card-date'},fmtDate(n.updatedAt))
             )
           )),
@@ -3423,17 +3615,55 @@ function Browser(){
   const onIframeError=()=>{finishLoadAnim();setBlocked(true);};
   const onKeyDown=e=>{if(e.key==='Enter') navigate(inputUrl);};
 
-  /* ── 書籤 ── */
+  /* ── 書籤（上限 4 個）── */
+  const BOOKMARK_LIMIT=4;
+  const [editingBookmark,setEditingBookmark]=useState(null); // {url,title} 編輯中
+  const [editBmTitle,setEditBmTitle]=useState('');
+  const [bmDragIdx,setBmDragIdx]=useState(null);
+  const [bmDragOver,setBmDragOver]=useState(null);
+
   const addBookmark=()=>{
-    if(!loadedUrl||bookmarks.find(b=>b.url===loadedUrl)) return;
-    const updated=[{url:loadedUrl,title:loadedUrl.replace(/^https?:\/\//,'').slice(0,30)},...bookmarks].slice(0,20);
+    if(!loadedUrl) return;
+    if(bookmarks.find(b=>b.url===loadedUrl)) return;
+    if(bookmarks.length>=BOOKMARK_LIMIT) return;
+    const title=loadedUrl.replace(/^https?:\/\//,'').split('/')[0].slice(0,20);
+    const updated=[...bookmarks,{url:loadedUrl,title}];
     setBookmarks(updated); DB.set('browserBookmarks',updated);
   };
   const removeBookmark=url=>{
     const updated=bookmarks.filter(b=>b.url!==url);
     setBookmarks(updated); DB.set('browserBookmarks',updated);
   };
+  const openEditBookmark=b=>{setEditingBookmark(b);setEditBmTitle(b.title);};
+  const saveEditBookmark=()=>{
+    if(!editingBookmark) return;
+    const updated=bookmarks.map(b=>b.url===editingBookmark.url?{...b,title:editBmTitle.trim()||b.title}:b);
+    setBookmarks(updated); DB.set('browserBookmarks',updated);
+    setEditingBookmark(null);
+  };
+
+  /* 書籤拖曳 */
+  const bmDragStart=i=>setBmDragIdx(i);
+  const bmDragOverFn=(e,i)=>{e.preventDefault();setBmDragOver(i);};
+  const bmDrop=(e,i)=>{
+    e.preventDefault();
+    if(bmDragIdx===null||bmDragIdx===i){setBmDragIdx(null);setBmDragOver(null);return;}
+    const arr=[...bookmarks];
+    const [moved]=arr.splice(bmDragIdx,1); arr.splice(i,0,moved);
+    setBookmarks(arr); DB.set('browserBookmarks',arr);
+    setBmDragIdx(null); setBmDragOver(null);
+  };
+  const bmDragEnd=()=>{setBmDragIdx(null);setBmDragOver(null);};
+
   const isBookmarked=loadedUrl&&bookmarks.some(b=>b.url===loadedUrl);
+  const bookmarkFull=bookmarks.length>=BOOKMARK_LIMIT;
+
+  /* 主頁導航 */
+  const goHome=()=>{
+    const hp=DB.get('browserHomepage','');
+    if(hp) navigate(hp);
+    else{setLoadedUrl('');setInputUrl('');}
+  };
 
   const canBack=histIdx>0;
   const canFwd=histIdx<history.length-1;
@@ -3452,9 +3682,9 @@ function Browser(){
         key:loadedUrl,
         src:loadedUrl,
         allowpopups:'true',
-        /* 允許媒體自動播放、全螢幕、媒體裝置存取（Jellyfin 直播需要）*/
         allowfullscreen:'true',
         webpreferences:'autoplayPolicy=no-user-gesture-required',
+        partition:'persist:browser',
         useragent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         style:{
           position:'absolute',top:0,left:0,right:0,bottom:0,
@@ -3510,14 +3740,39 @@ function Browser(){
 
   const modeLabel=IS_ELECTRON?'Electron WebView':IS_CAPACITOR?'Native WebView':'iframe 模式';
 
+
   return h('div',null,
     h('div',{className:'page-header'},
       h('div',{className:'section-title'},'瀏覽器'),
       h('div',{className:'section-meta'},modeLabel)
     ),
+
+    /* 書籤編輯 Modal */
+    editingBookmark&&h('div',{className:'bookmark-edit-overlay',onClick:e=>e.target===e.currentTarget&&setEditingBookmark(null)},
+      h('div',{className:'bookmark-edit-modal'},
+        h('div',{className:'bookmark-edit-title'},'編輯書籤名稱'),
+        h('div',{className:'form-group',style:{marginBottom:'8px'}},
+          h('label',{className:'form-label'},'名稱'),
+          h('input',{className:'form-input',value:editBmTitle,onChange:e=>setEditBmTitle(e.target.value),onKeyDown:e=>e.key==='Enter'&&saveEditBookmark(),maxLength:30})
+        ),
+        h('div',{className:'form-group',style:{marginBottom:'12px'}},
+          h('label',{className:'form-label'},'網址'),
+          h('div',{style:{fontSize:'12px',color:'var(--text3)',fontFamily:'DM Mono,monospace',wordBreak:'break-all'}},editingBookmark.url)
+        ),
+        h('div',{style:{display:'flex',gap:'8px'}},
+          h('button',{className:'btn-primary',style:{marginTop:0},onClick:saveEditBookmark},'儲存'),
+          h('button',{className:'btn-cancel',onClick:()=>setEditingBookmark(null)},'取消')
+        )
+      )
+    ),
+
     h('div',{className:'browser-wrap'},
-      /* ── 工具列 ── */
       h('div',{className:'browser-bar'},
+        h(NavBtn,{onClick:goHome,title:'主頁'},
+          h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:'2',strokeLinecap:'round',strokeLinejoin:'round',style:{width:16,height:16}},
+            h('path',{d:'M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z'}),h('polyline',{points:'9 22 9 12 15 12 15 22'})
+          )
+        ),
         h(NavBtn,{disabled:!loadedUrl,onClick:reload,title:'重新整理'},
           h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:'2.5',strokeLinecap:'round',strokeLinejoin:'round',style:{width:16,height:16,animation:loading?'spin 0.8s linear infinite':'none'}},
             h('polyline',{points:'23 4 23 10 17 10'}),h('path',{d:'M20.49 15a9 9 0 11-2.12-9.36L23 10'})
@@ -3529,21 +3784,15 @@ function Browser(){
               h('circle',{cx:'12',cy:'12',r:'10'}),h('line',{x1:'2',y1:'12',x2:'22',y2:'12'}),h('path',{d:'M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z'})
             )
           ),
-          h('input',{
-            className:'browser-url-input',type:'text',
-            placeholder:'輸入網址或搜尋...',
-            value:inputUrl,
-            onChange:e=>setInputUrl(e.target.value),
-            onKeyDown,onFocus:e=>e.target.select(),spellCheck:false,
-          }),
+          h('input',{className:'browser-url-input',type:'text',placeholder:'輸入網址或搜尋...',value:inputUrl,onChange:e=>setInputUrl(e.target.value),onKeyDown,onFocus:e=>e.target.select(),spellCheck:false}),
           h('button',{className:'browser-go-btn',onClick:()=>navigate(inputUrl)},'前往')
         ),
-        h(NavBtn,{onClick:addBookmark,title:isBookmarked?'已加入書籤':'加入書籤',disabled:!loadedUrl||isBookmarked},
-          h('svg',{viewBox:'0 0 24 24',fill:isBookmarked?'var(--accent)':'none',stroke:isBookmarked?'var(--accent)':'currentColor',strokeWidth:'2',style:{width:16,height:16}},
+        h(NavBtn,{onClick:isBookmarked?null:addBookmark,title:isBookmarked?'已加入書籤':bookmarkFull?('書籤已滿 上限'+BOOKMARK_LIMIT+'個'):'加入書籤',disabled:!loadedUrl||isBookmarked||bookmarkFull},
+          h('svg',{viewBox:'0 0 24 24',fill:isBookmarked?'var(--accent)':'none',stroke:isBookmarked?'var(--accent)':bookmarkFull?'var(--text3)':'currentColor',strokeWidth:'2',style:{width:16,height:16}},
             h('path',{d:'M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z'})
           )
         ),
-        h(NavBtn,{onClick:()=>setShowBookmarks(v=>!v),title:'書籤'},
+        h(NavBtn,{onClick:()=>setShowBookmarks(v=>!v),title:('書籤 '+bookmarks.length+'/'+BOOKMARK_LIMIT)},
           h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:showBookmarks?'var(--accent)':'currentColor',strokeWidth:'2',style:{width:16,height:16}},
             h('line',{x1:'8',y1:'6',x2:'21',y2:'6'}),h('line',{x1:'8',y1:'12',x2:'21',y2:'12'}),h('line',{x1:'8',y1:'18',x2:'21',y2:'18'}),
             h('line',{x1:'3',y1:'6',x2:'3.01',y2:'6'}),h('line',{x1:'3',y1:'12',x2:'3.01',y2:'12'}),h('line',{x1:'3',y1:'18',x2:'3.01',y2:'18'})
@@ -3551,31 +3800,29 @@ function Browser(){
         ),
         loadedUrl&&h('a',{href:loadedUrl,target:'_blank',rel:'noopener noreferrer',className:'browser-nav-btn',title:'在瀏覽器中開啟',style:{display:'flex',alignItems:'center',justifyContent:'center',textDecoration:'none'}},
           h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:'2',strokeLinecap:'round',strokeLinejoin:'round',style:{width:16,height:16}},
-            h('path',{d:'M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6'}),
-            h('polyline',{points:'15 3 21 3 21 9'}),h('line',{x1:'10',y1:'14',x2:'21',y2:'3'})
+            h('path',{d:'M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6'}),h('polyline',{points:'15 3 21 3 21 9'}),h('line',{x1:'10',y1:'14',x2:'21',y2:'3'})
           )
         )
       ),
-
-      /* ── 書籤列 ── */
       showBookmarks&&h('div',{className:'browser-bookmark-bar'},
         bookmarks.length===0
-          ? h('div',{style:{fontSize:'12px',color:'var(--text3)',padding:'8px 12px'}},'尚無書籤，點 ☆ 加入')
-          : bookmarks.map(b=>
-              h('div',{key:b.url,className:'browser-bookmark-item'},
-                h('button',{className:'browser-bookmark-btn',onClick:()=>navigate(b.url)},b.title),
-                h('button',{className:'browser-bookmark-del',onClick:()=>removeBookmark(b.url)},'×')
+          ? h('div',{className:'bookmark-limit-hint'},'尚無書籤，點 ☆ 加入（上限 4 個）')
+          : bookmarks.map((b,i)=>
+              h('div',{key:b.url,className:('browser-bookmark-item '+(bmDragIdx===i?'dragging':'')+(bmDragOver===i&&bmDragIdx!==i?' drag-over':'')),draggable:true,onDragStart:()=>bmDragStart(i),onDragOver:e=>bmDragOverFn(e,i),onDrop:e=>bmDrop(e,i),onDragEnd:bmDragEnd},
+                h('button',{className:'browser-bookmark-btn',onClick:()=>navigate(b.url),title:b.url},b.title),
+                h('button',{className:'browser-bookmark-edit',onClick:()=>openEditBookmark(b),title:'編輯名稱'},'✎'),
+                h('button',{className:'browser-bookmark-del',onClick:()=>removeBookmark(b.url),title:'刪除'},'×')
               )
-            )
+            ),
+        bookmarkFull&&h('div',{className:'bookmark-limit-full'},('已達上限 '+BOOKMARK_LIMIT+' 個'))
       ),
-
-      /* ── 主視窗 ── */
       h('div',{className:'browser-frame-wrap'},
-        loading&&h('div',{className:'browser-loading-bar',style:{width:`${loadPct}%`}}),
+        loading&&h('div',{className:'browser-loading-bar',style:{width:(loadPct+'%')}}),
         !loadedUrl&&h('div',{className:'browser-blocked'},
           h('div',{className:'browser-blocked-icon'},'🌐'),
           h('div',{className:'browser-blocked-title'},'OmniFlow 瀏覽器'),
           h('div',{className:'browser-blocked-msg'},'輸入網址或搜尋關鍵字，按 Enter 或「前往」'),
+          DB.get('browserHomepage','')&&h('button',{className:'browser-blocked-link',style:{cursor:'pointer',marginTop:'4px'},onClick:goHome},'🏠 前往主頁'),
           IS_ELECTRON&&h('div',{style:{fontSize:'11px',color:'var(--accent)',marginTop:'4px'}},'✅ Electron WebView 模式：支援所有網站'),
           IS_CAPACITOR&&h('div',{style:{fontSize:'11px',color:'var(--accent)',marginTop:'4px'}},'✅ Native WebView 模式：支援所有網站'),
           !IS_ELECTRON&&!IS_CAPACITOR&&h('div',{style:{fontSize:'11px',color:'var(--text3)',marginTop:'4px'}},'⚠️ 部分網站因 X-Frame-Options 限制無法嵌入')
@@ -3586,6 +3833,7 @@ function Browser(){
     )
   );
 }
+
 
 function Calculator(){
   const [expr,setExpr]=useState('');
