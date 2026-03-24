@@ -4,7 +4,7 @@ android {
     namespace "com.omniflow.app"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.omniflow.app"
+        applicationId "com.omniflowlite.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 11
