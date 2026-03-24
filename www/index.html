@@ -2492,7 +2492,23 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
     const fileName=`omniflow-backup-${dateStr}.json`;
     const blob=new Blob([json],{type:'application/json'});
 
-    /* ── 1. 桌面現代瀏覽器：File System Access API（可選存檔位置）── */
+    /* ── 1. Android：Capacitor Filesystem（可選儲存位置）── */
+    if(IS_CAPACITOR && window.Capacitor?.Plugins?.Filesystem){
+      try{
+        const result=await window.Capacitor.Plugins.Filesystem.save({
+          fileName: fileName,
+          data: json,
+          directory: window.Capacitor.Plugins.Filesystem.Directory.Documents,
+          recursive: true
+        });
+        showToast('success','✅ 備份檔已儲存至 Documents');
+        return;
+      }catch(e){
+        console.log('Filesystem save failed:',e);
+      }
+    }
+
+    /* ── 2. 桌面現代瀏覽器：File System Access API（可選存檔位置）── */
     if(window.showSaveFilePicker){
       try{
         const fh=await window.showSaveFilePicker({
@@ -2510,7 +2526,7 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
       }
     }
 
-    /* ── 2. iOS / iPadOS：Web Share API（可分享到檔案、雲端、備忘錄等）── */
+    /* ── 3. iOS / iPadOS：Web Share API（可分享到檔案、雲端、備忘錄等）── */
     if(navigator.canShare&&navigator.canShare({files:[new File([blob],fileName,{type:'application/json'})]})){
       try{
         await navigator.share({
@@ -2524,7 +2540,7 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
       }
     }
 
-    /* ── 3. 通用 fallback：<a download>（Android Chrome / 桌面）── */
+    /* ── 4. 通用 fallback：<a download>（Android Chrome / 桌面）── */
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');
     a.href=url; a.download=fileName;

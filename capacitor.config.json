@@ -28,6 +28,9 @@
     },
     "InAppBrowser": {
       "backgroundColor": "#0e0f11"
+    },
+    "Filesystem": {
+      "backgroundColor": "#0e0f11"
     }
   }
 }
