@@ -1,3 +1,28 @@
+// preload.js 或 main.js 頂部加入
+
+document.addEventListener('deviceready', applySafeArea);
+document.addEventListener('DOMContentLoaded', applySafeArea);
+window.addEventListener('resize', applySafeArea);
+
+async function applySafeArea() {
+  try {
+    // Capacitor 6 的全域物件呼叫方式
+    const { SafeArea } = Capacitor.Plugins;
+    const result = await SafeArea.getSafeAreaInsets();
+    const insets = result.insets;
+
+    const root = document.documentElement;
+    root.style.setProperty('--safe-top', insets.top + 'px');
+    root.style.setProperty('--safe-bottom', insets.bottom + 'px');
+    root.style.setProperty('--safe-left', insets.left + 'px');
+    root.style.setProperty('--safe-right', insets.right + 'px');
+
+    console.log('SafeArea applied:', insets);
+  } catch (e) {
+    console.warn('SafeArea plugin 不可用，fallback 到 env()', e);
+    // Fallback：直接用 CSS env() 當備案
+  }
+}
 const { app, BrowserWindow, shell, Menu, session, ipcMain, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');

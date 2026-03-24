@@ -2,8 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0e0f11">
 <title>OmniFlow</title>
@@ -44,72 +43,188 @@ body{background:var(--bg);}
 .bg-layer{position:fixed;inset:0;z-index:0;background-size:cover;background-position:center;pointer-events:none;}
 .app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;}
 
+/* ── 全域定義 (建議放在 root) ── */
+:root {
+  --header-h: 60px;
+  --nav-h: 65px;
+  --sidebar-w: 240px;
+  
+  /* 自動取得 iOS/Android 安全區域數值，若無則為 0 */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 /* ── Shell ── */
-.header{
-  display:none; /* hidden by default; shown only on mobile */
-  height:var(--header-h);padding:0 20px;
-  padding-top:var(--safe-top, 0px);
-  align-items:center;justify-content:space-between;
-  border-bottom:1px solid var(--border);
-  background:rgba(var(--bg-rgb,14,15,17),0.85);
-  backdrop-filter:blur(12px);flex-shrink:0;position:relative;z-index:20;
+/* ── Header（只在手機顯示） ── */
+.header {
+  display: none;
+  height: calc(var(--header-h) + var(--safe-top, 0px));
+  padding-top: var(--safe-top, 0px);
+  padding-left: 20px;
+  padding-right: 20px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  background: #0e0f11;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-sizing: border-box;
 }
-@media(max-width:767px){
-  .header{display:flex;}
-}
-.header-logo{font-size:20px;font-weight:800;letter-spacing:-0.5px;}
-.header-logo span{color:var(--accent);}
-.header-time{font-family:'DM Mono',monospace;font-size:12px;color:var(--text2);}
-.app-body{flex:1;display:flex;overflow:hidden;min-height:0;}
-.sidebar{
-  display:none; /* hidden by default; shown only on desktop/tablet ≥768px */
-  width:var(--sidebar-w);background:rgba(var(--surface-rgb,22,24,28),0.9);
-  backdrop-filter:blur(12px);border-right:1px solid var(--border);
-  flex-direction:column;padding:20px 12px;flex-shrink:0;
-}
-@media(min-width:768px){
-  .sidebar{display:flex;}
-}
-.sidebar-logo{font-size:22px;font-weight:800;letter-spacing:-0.5px;padding:0 8px;margin-bottom:28px;}
-.sidebar-logo span{color:var(--accent);}
-.sidebar-nav{display:flex;flex-direction:column;gap:4px;flex:1;}
-.sidebar-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:none;background:transparent;color:var(--text2);cursor:pointer;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;text-align:left;transition:all 0.15s;}
-.sidebar-btn.active{background:rgba(var(--accent-rgb),0.12);color:var(--accent);}
-.sidebar-btn:hover:not(.active){background:var(--surface2);color:var(--text);}
-.sidebar-btn svg{width:18px;height:18px;flex-shrink:0;}
-.content{flex:1;overflow-y:auto;padding:24px;background:transparent;}
 
-/* ── Desktop/Tablet ≥ 768px: sidebar only, no bottom nav, no mobile header ── */
-@media(min-width:768px){
-  .content{padding:32px 36px;}
+@media (max-width: 767px) {
+  .header { display: flex; }
 }
-/* ── Mobile < 768px: bottom nav only, no sidebar ── */
 
-/* ── Bottom nav: only rendered on mobile ── */
-.nav{
-  display:none; /* hidden by default; overridden to flex on mobile only */
+.header-logo {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  /* 確保 Logo 在剩餘的 60px 空間內垂直居中 */
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
 }
-@media(max-width:767px){
-  .nav{
-    display:flex;justify-content:space-around;align-items:center;
-    height:var(--nav-h);
-    padding-bottom:var(--safe-bottom, 0px);
-    background:rgba(var(--surface-rgb,22,24,28),0.96);
-    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-    border-top:1px solid var(--border);flex-shrink:0;
+
+.header-logo span { color: var(--accent); }
+
+/* 確保根容器是 Flex 佈局，由上而下排列 */
+.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background: #000;
+}
+
+.app-body {
+  flex: 1; /* 讓內容區自動撐開，推開 Top 和 Bottom */
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+
+.header-time {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--text2);
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+}
+
+.app-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.sidebar {
+  display: none;
+  width: var(--sidebar-w);
+  background: rgba(var(--surface-rgb,22,24,28), 0.9);
+  backdrop-filter: blur(12px);
+  border-right: 1px solid var(--border);
+  flex-direction: column;
+  padding: 20px 12px;
+  flex-shrink: 0;
+}
+
+@media(min-width:768px){
+  .sidebar { display: flex; }
+}
+
+.sidebar-logo {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  padding: 0 8px;
+  margin-bottom: 28px;
+}
+.sidebar-logo span { color: var(--accent); }
+
+.sidebar-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+
+.sidebar-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  transition: all 0.15s;
+}
+
+.sidebar-btn.active { background: rgba(var(--accent-rgb), 0.12); color: var(--accent); }
+.sidebar-btn:hover:not(.active) { background: var(--surface2); color: var(--text); }
+.sidebar-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  padding-bottom: calc(var(--nav-h) + var(--safe-bottom, 0px) + 16px);
+}
+
+/* ── Mobile < 768px: Bottom Nav ── */
+@media (max-width: 767px) {
+  .nav {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start; /* 讓按鈕貼頂，padding 推開底部 */
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc(var(--nav-h) + var(--safe-bottom, 0px));
+    padding-top: 0;
+    padding-bottom: var(--safe-bottom, 0px);
+    background: rgba(22, 24, 28, 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    z-index: 50;
+    box-sizing: border-box;
   }
 }
-.nav-btn{
-  display:flex;flex-direction:column;align-items:center;gap:3px;
-  padding:6px 8px;border-radius:8px;border:none;
-  background:transparent;color:var(--text3);cursor:pointer;
-  font-family:'Syne',sans-serif;font-size:9px;font-weight:600;
-  letter-spacing:0.4px;text-transform:uppercase;
-  transition:all 0.2s;-webkit-tap-highlight-color:transparent;
-  min-width:0;flex:1;
+
+.nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text3);
+  cursor: pointer;
+  font-family: 'Syne', sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  min-width: 0;
+  flex: 1;
+  /* 修正 7：按鈕點擊區域維持在導航欄的基礎高度內 */
+  height: var(--nav-h);
 }
-.nav-btn.active{color:var(--accent);background:rgba(var(--accent-rgb),0.08);}
-.nav-btn svg{width:22px;height:22px;}
+
+.nav-btn.active { color: var(--accent); background: rgba(var(--accent-rgb), 0.08); }
+.nav-btn svg { width: 22px; height: 22px; }
 
 /* ── More drawer ── */
 .more-drawer-overlay{
@@ -785,7 +900,76 @@ select.form-input option{background:var(--surface2);}
 .data-summary-val{font-size:20px;font-weight:800;color:var(--accent);font-family:'DM Mono',monospace;}
 .data-summary-lbl{font-size:10px;color:var(--text3);letter-spacing:0.5px;text-transform:uppercase;margin-top:2px;}
 </style>
+<!-- 放在 </head> 之前，其他 <meta> 之後 -->
+<script>
+(function() {
+  // 判斷是否在 Capacitor 環境（Android/iOS）
+  function isCapacitor() {
+    return typeof window !== 'undefined' && 
+           (window.Capacitor !== undefined || 
+            navigator.userAgent.includes('CapacitorWebView'));
+  }
+
+  function applySafeArea() {
+    var root = document.documentElement;
+
+    if (isCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SafeArea) {
+      // ── Capacitor 原生路線 ──
+      window.Capacitor.Plugins.SafeArea.getSafeAreaInsets().then(function(result) {
+        var insets = result.insets;
+        root.style.setProperty('--safe-top',    insets.top    + 'px');
+        root.style.setProperty('--safe-bottom', insets.bottom + 'px');
+        root.style.setProperty('--safe-left',   insets.left   + 'px');
+        root.style.setProperty('--safe-right',  insets.right  + 'px');
+        console.log('[SafeArea] Capacitor plugin:', insets);
+      }).catch(function(e) {
+        console.warn('[SafeArea] plugin failed, fallback to CSS env()', e);
+        applyCSSFallback(root);
+      });
+    } else {
+      // ── Electron / 瀏覽器：CSS env() fallback ──
+      applyCSSFallback(root);
+    }
+  }
+
+  function applyCSSFallback(root) {
+    // 用隱形 div 實際量測 env() 的像素值
+    var el = document.createElement('div');
+    el.style.cssText = [
+      'position:fixed',
+      'top:env(safe-area-inset-top,0px)',
+      'left:env(safe-area-inset-left,0px)',
+      'right:env(safe-area-inset-right,0px)',
+      'bottom:env(safe-area-inset-bottom,0px)',
+      'pointer-events:none',
+      'visibility:hidden',
+      'z-index:-1'
+    ].join(';');
+    document.body.appendChild(el);
+    var rect = el.getBoundingClientRect();
+    document.body.removeChild(el);
+
+    root.style.setProperty('--safe-top',    rect.top + 'px');
+    root.style.setProperty('--safe-bottom', (window.innerHeight - rect.bottom) + 'px');
+    root.style.setProperty('--safe-left',   rect.left + 'px');
+    root.style.setProperty('--safe-right',  (window.innerWidth - rect.right) + 'px');
+    console.log('[SafeArea] CSS fallback: top=' + rect.top + ' bottom=' + (window.innerHeight - rect.bottom));
+  }
+
+  // DOMContentLoaded 時執行，resize 時重算
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applySafeArea);
+  } else {
+    applySafeArea();
+  }
+  window.addEventListener('resize', applySafeArea);
+  // Capacitor 的 deviceready 事件（比 DOMContentLoaded 晚）
+  document.addEventListener('deviceready', applySafeArea);
+})();
+</script>
 </head>
+<script src="capacitor.js"></script>  <!-- Capacitor core -->
+<script src="main.js"></script> 
 <body>
 <div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
