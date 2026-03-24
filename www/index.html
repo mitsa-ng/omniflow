@@ -1747,9 +1747,19 @@ function Schedule({bossMode}){
     setShowModal(true);
   };
 
+  /* 時間防呆：轉分鐘 */
+  const [timeError,setTimeError]=useState('');
+  const toMinutes=t=>{const [h2,m]=(t||'00:00').split(':').map(Number);return h2*60+m;};
+
   /* 儲存（新增 or 編輯） */
   const save=()=>{
     if(!form.title.trim()) return;
+    /* 開始 >= 結束 防呆 */
+    if(toMinutes(form.startTime)>=toMinutes(form.endTime)){
+      setTimeError('⚠ 結束時間必須晚於開始時間');
+      return;
+    }
+    setTimeError('');
     let u;
     if(editingEvent){
       /* 編輯模式：更新該筆 */
@@ -1826,7 +1836,7 @@ function Schedule({bossMode}){
         )),
     h('div',{className:'spacer'}),
     h('button',{className:'fab',onClick:openAdd},'+'),
-    showModal&&h('div',{className:'modal-overlay',onClick:e=>e.target===e.currentTarget&&(setShowModal(false),setEditingEvent(null))},
+    showModal&&h('div',{className:'modal-overlay',onClick:e=>e.target===e.currentTarget&&(setShowModal(false),setEditingEvent(null),setTimeError(''))},
       h('div',{className:'modal'},
         h('div',{className:'modal-title'},editingEvent?`編輯${bossMode?'工作':'課程'}`:`新增${bossMode?'工作':'課程'}`),
         h('div',{className:'form-group'},h('label',{className:'form-label'},bossMode?'工作名稱':'課程名稱'),h('input',{className:'form-input',type:'text',placeholder:'例：微積分',value:form.title,onChange:e=>ff('title',e.target.value)})),
@@ -1834,9 +1844,13 @@ function Schedule({bossMode}){
           h('select',{className:'form-input',value:form.dayOfWeek,onChange:e=>ff('dayOfWeek',parseInt(e.target.value))},[0,1,2,3,4,5,6].map(d=>h('option',{key:d,value:d},`週${DAYS[d]}`)))
         ),
         h('div',{className:'form-row'},
-          h('div',{className:'form-group'},h('label',{className:'form-label'},'開始'),h('input',{className:'form-input',type:'time',value:form.startTime,onChange:e=>ff('startTime',e.target.value)})),
-          h('div',{className:'form-group'},h('label',{className:'form-label'},'結束'),h('input',{className:'form-input',type:'time',value:form.endTime,onChange:e=>ff('endTime',e.target.value)}))
-        ),
+          h('div',{className:'form-group'},
+            h('label',{className:'form-label'},'開始（24 小時制）'),
+            h('input',{className:'form-input',type:'time',value:form.startTime,onChange:e=>{ff('startTime',e.target.value);setTimeError('');}})),
+          h('div',{className:'form-group'},
+            h('label',{className:'form-label'},'結束（24 小時制）'),
+            h('input',{className:'form-input',type:'time',value:form.endTime,onChange:e=>{ff('endTime',e.target.value);setTimeError('');}}))),
+        timeError&&h('div',{style:{fontSize:'12px',color:'var(--danger)',marginTop:'-8px',marginBottom:'8px',fontWeight:'600',padding:'6px 10px',background:'rgba(255,107,107,0.08)',borderRadius:'6px',border:'1px solid rgba(255,107,107,0.25)'}},timeError),
         h('div',{className:'form-group'},h('label',{className:'form-label'},'地點（選填）'),h('input',{className:'form-input',type:'text',placeholder:'例：理學院 101',value:form.location,onChange:e=>ff('location',e.target.value)})),
         h('div',{className:'form-group'},
           h('label',{className:'form-label'},'上課前提醒'),
@@ -1847,7 +1861,7 @@ function Schedule({bossMode}){
         ),
         h('div',{className:'form-group'},h('label',{className:'form-label'},'顏色'),h('div',{className:'color-swatches'},SCHED_COLORS.map(c=>h('div',{key:c,className:`swatch ${form.color===c?'selected':''}`,style:{background:c},onClick:()=>ff('color',c)})))),
         h('button',{className:'btn-primary',onClick:save},editingEvent?'儲存修改':'儲存'),
-        h('button',{className:'btn-cancel',onClick:()=>{setShowModal(false);setEditingEvent(null);}},'取消'),
+        h('button',{className:'btn-cancel',onClick:()=>{setShowModal(false);setEditingEvent(null);setTimeError('');}},'取消'),
       )
     )
   );
@@ -2416,11 +2430,13 @@ function Wheel(){
 function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,updateNavOrder,bossMode,toggleBossMode}){
   const [confirm,setConfirm]=useState(false);
   const [confirmBrowser,setConfirmBrowser]=useState(false);
+  const [editOrderMode,setEditOrderMode]=useState(false); /* 功能排序編輯開關 */
   const [dragIdx,setDragIdx]=useState(null);
   const [dragOverIdx,setDragOverIdx]=useState(null);
   const [ioToast,setIoToast]=useState(null);
   const [importPreview,setImportPreview]=useState(null);
   const [showImportConfirm,setShowImportConfirm]=useState(false);
+  const [exportConfirmPending,setExportConfirmPending]=useState(null);
   const fileRef=useRef(null);
   const importRef=useRef(null);
 
@@ -2474,115 +2490,32 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
     setTimeout(()=>setIoToast(null),4000);
   };
 
-  /* ── 匯出 ── */
-  const handleExport=async()=>{
-    const DATA_KEYS=['transactions','categories','events','todos','notes','wheelItems','theme','customTheme','navOrder','calcHistory','pomoSettings','pomoHistory','bossMode'];
-    const payload={
-      _version:'1.2',
-      _exportedAt:new Date().toISOString(),
-      _app:'OmniFlow',
-      data:{}
-    };
-    DATA_KEYS.forEach(k=>{
-      const v=localStorage.getItem(k);
-      if(v!==null) payload.data[k]=JSON.parse(v);
-    });
-    const json=JSON.stringify(payload,null,2);
-    const dateStr=new Date().toISOString().slice(0,10);
-    const fileName=`omniflow-backup-${dateStr}.json`;
-    const blob=new Blob([json],{type:'application/json'});
-
-    /* ── 1. Android 資料導出s── */
-const exportAllData = async () => {
-  try {
-    // 1. 收集所有儲存在 DB 中的 JSON 資料
-    const allData = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      try {
-        allData[key] = JSON.parse(localStorage.getItem(key));
-      } catch (e) {
-        allData[key] = localStorage.getItem(key); // 若非 JSON 則存純文字
-      }
-    }
-
-    const blob = new Blob([JSON.stringify(allData, null, 2)], { type: 'application/json' });
-    const fileName = `OmniFlow_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-
-    // 2. 讓使用者決定存放位置 (優先使用 File System Access API)
-    if ('showSaveFilePicker' in window) {
-      const handle = await window.showSaveFilePicker({
-        suggestedName: fileName,
-        types: [{
-          description: 'JSON Files',
-          accept: { 'application/json': ['.json'] },
-        }],
-      });
-      const writable = await handle.createWritable();
-      await writable.write(blob);
-      await writable.close();
-      alert('資料已成功匯出至指定位置');
-    } else {
-      // 3. 針對 Android/行動端不支援 FilePicker 的替代方案 (下載至預設下載夾)
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      alert('匯出完成，請在下載資料夾中查看檔案');
-    }
-  } catch (err) {
-    if (err.name !== 'AbortError') {
-      console.error('導出失敗:', err);
-      alert('導出過程中發生錯誤');
-    }
-  }
-};
-
-    /* ── 2. 桌面現代瀏覽器：File System Access API（可選存檔位置）── */
-    if(window.showSaveFilePicker){
-      try{
-        const fh=await window.showSaveFilePicker({
-          suggestedName:fileName,
-          types:[{description:'JSON 備份檔',accept:{'application/json':['.json']}}],
-        });
-        const ws=await fh.createWritable();
-        await ws.write(blob);
-        await ws.close();
-        showToast('success','✅ 備份檔已儲存');
-        return;
-      } catch(e){
-        if(e.name==='AbortError') return; // 使用者取消，不顯示錯誤
-        /* 失敗則繼續 fallback */
-      }
-    }
-
-    /* ── 3. iOS / iPadOS：Web Share API（可分享到檔案、雲端、備忘錄等）── */
-    if(navigator.canShare&&navigator.canShare({files:[new File([blob],fileName,{type:'application/json'})]})){
-      try{
-        await navigator.share({
-          files:[new File([blob],fileName,{type:'application/json'})],
-          title:'OmniFlow 備份',
-        });
-        showToast('success','✅ 備份已分享');
-        return;
-      } catch(e){
-        if(e.name==='AbortError') return;
-      }
-    }
-
-    /* ── 4. 通用 fallback：<a download>（Android Chrome / 桌面）── */
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=url; a.download=fileName;
-    document.body.appendChild(a); a.click();
-    document.body.removeChild(a);
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-    showToast('success','✅ 備份檔已下載');
+/* 導出數據 */
+const handleExport = () => {
+  const DATA_KEYS = [
+    'transactions', 'categories', 'events', 'todos', 'notes',
+    'wheelItems', 'theme', 'customTheme', 'navOrder',
+    'calcHistory', 'pomoSettings', 'pomoHistory', 'bossMode'
+  ];
+  const payload = {
+    _version: '1.4.2l4',
+    _exportedAt: new Date().toISOString(),
+    _app: 'OmniFlow',
+    data: {}
   };
+  DATA_KEYS.forEach(k => {
+    const v = localStorage.getItem(k);
+    if (v !== null) {
+      try { payload.data[k] = JSON.parse(v); }
+      catch (e) { payload.data[k] = v; }
+    }
+  });
+  const json = JSON.stringify(payload, null, 2);
+  const dateStr = new Date().toISOString().slice(0, 10);
+  const fileName = `omniflow-backup-${dateStr}.json`;
+  /* 開啟 JSON 文字框 Modal，讓用戶複製或由 Modal 觸發下載 */
+  setExportConfirmPending({ json, fileName });
+};
 
   /* ── 匯入：讀取並預覽 ── */
   const handleImportFile=e=>{
@@ -2990,6 +2923,58 @@ const exportAllData = async () => {
           h('button',{className:'btn-primary',onClick:doImport},'確認匯入'),
           h('button',{className:'btn-cancel',onClick:()=>{setShowImportConfirm(false);setImportPreview(null);}},'取消')
         )
+      ),
+
+      /* 匯出 Modal — JSON 文字框 + 複製按鈕 + 下載按鈕（安卓相容） */
+      exportConfirmPending&&h('div',{className:'modal-overlay',onClick:e=>e.target===e.currentTarget&&setExportConfirmPending(null)},
+        h('div',{className:'modal'},
+          h('div',{className:'modal-title'},'📦 匯出備份'),
+          h('div',{style:{fontSize:'12px',color:'var(--text2)',marginBottom:'8px'}},
+            h('span',{style:{fontFamily:'DM Mono,monospace',color:'var(--text)',fontWeight:'600'}},exportConfirmPending&&exportConfirmPending.fileName)
+          ),
+          h('textarea',{
+            readOnly:true,
+            value:exportConfirmPending?exportConfirmPending.json:'',
+            style:{
+              width:'100%',height:'160px',resize:'none',
+              background:'var(--surface2)',border:'1px solid var(--border)',
+              borderRadius:'8px',color:'var(--text)',
+              fontFamily:'DM Mono,monospace',fontSize:'11px',
+              padding:'10px',outline:'none',boxSizing:'border-box',
+              lineHeight:'1.5',marginBottom:'10px',
+            }
+          }),
+          h('div',{style:{display:'flex',gap:'8px',marginBottom:'4px'}},
+            h('button',{
+              className:'btn-primary',
+              style:{marginTop:0,flex:1},
+              onClick:()=>{
+                if(exportConfirmPending){
+                  try{navigator.clipboard.writeText(exportConfirmPending.json).then(()=>{showToast('success','✅ JSON 已複製到剪貼簿');}).catch(()=>{showToast('error','❌ 複製失敗，請手動選取文字');});}
+                  catch(e){showToast('error','❌ 複製失敗，請手動選取文字');}
+                }
+              }
+            },'📋 複製 JSON'),
+            h('button',{
+              className:'btn-primary',
+              style:{marginTop:0,flex:1,background:'var(--surface2)',border:'1px solid var(--accent)',color:'var(--accent)'},
+              onClick:()=>{
+                if(!exportConfirmPending) return;
+                const {json,fileName}=exportConfirmPending;
+                const blob=new Blob([json],{type:'application/json'});
+                try{
+                  const url=URL.createObjectURL(blob);
+                  const a=document.createElement('a');
+                  a.href=url; a.download=fileName; a.style.display='none';
+                  document.body.appendChild(a); a.click();
+                  setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},2000);
+                  showToast('success','✅ 備份已下載');
+                } catch(e){showToast('error','❌ 下載失敗，請使用複製 JSON');}
+              }
+            },'⬇ 下載檔案')
+          ),
+          h('button',{className:'btn-cancel',onClick:()=>setExportConfirmPending(null)},'關閉')
+        )
       )
     ),
 
@@ -2998,7 +2983,7 @@ const exportAllData = async () => {
       h('div',{className:'settings-section-title'},'關於 OmniFlow'),
       h('div',{className:'card'},
         h('div',{style:{display:'flex',flexDirection:'column',gap:'12px'}},
-          [['版本','v1.4.1h9'],['資料儲存','本機'],['同步','尚未實作'],['AI 功能','尚未實作']].map(([k,v])=>
+          [['版本','v1.4.2l.4'],['資料儲存','本機'],['同步','尚未實作'],['AI 功能','尚未實作']].map(([k,v])=>
             h('div',{key:k,style:{display:'flex',justifyContent:'space-between'}},
               h('span',{style:{fontSize:'13px',color:'var(--text2)',fontWeight:'600'}},k),
               h('span',{style:{fontSize:'13px',fontFamily:'DM Mono,monospace'}},v)
