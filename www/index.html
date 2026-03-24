@@ -2492,19 +2492,19 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
     const fileName=`omniflow-backup-${dateStr}.json`;
     const blob=new Blob([json],{type:'application/json'});
 
-    /* ── 1. Android：Capacitor Filesystem（可選儲存位置）── */
-    if(IS_CAPACITOR && window.Capacitor?.Plugins?.Filesystem){
+    /* ── 1. Android：Capacitor Share（彈出系統分享畫面）── */
+    if(IS_CAPACITOR && window.Capacitor?.Plugins?.Share){
       try{
-        const result=await window.Capacitor.Plugins.Filesystem.save({
-          fileName: fileName,
-          data: json,
-          directory: window.Capacitor.Plugins.Filesystem.Directory.Documents,
-          recursive: true
+        const base64 = btoa(unescape(encodeURIComponent(json)));
+        await window.Capacitor.Plugins.Share.share({
+          title: 'OmniFlow 備份',
+          text: 'OmniFlow 資料備份',
+          url: `data:application/json;base64,${base64}`,
         });
-        showToast('success','✅ 備份檔已儲存至 Documents');
+        showToast('success','✅ 已開啟分享畫面');
         return;
       }catch(e){
-        console.log('Filesystem save failed:',e);
+        console.log('Share failed:',e);
       }
     }
 
