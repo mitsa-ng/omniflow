@@ -2931,7 +2931,7 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
       h('div',{className:'settings-section-title'},'關於 OmniFlow'),
       h('div',{className:'card'},
         h('div',{style:{display:'flex',flexDirection:'column',gap:'12px'}},
-          [['版本','MVP v1.2'],['資料儲存','本機 localStorage'],['同步','Phase 4 實作'],['AI 功能','Phase 4 實作'],['鬧鐘','需保持頁面開啟']].map(([k,v])=>
+          [['版本','v1.4.1h9'],['資料儲存','本機'],['同步','尚未實作'],['AI 功能','尚未實作']].map(([k,v])=>
             h('div',{key:k,style:{display:'flex',justifyContent:'space-between'}},
               h('span',{style:{fontSize:'13px',color:'var(--text2)',fontWeight:'600'}},k),
               h('span',{style:{fontSize:'13px',fontFamily:'DM Mono,monospace'}},v)
@@ -3379,15 +3379,6 @@ function Browser(){
     yahoo:'https://search.yahoo.com/search?p=',
     baidu:'https://www.baidu.com/s?wd=',
   };
-
-  const QUICK_SITES=[
-    {label:'🔍 Google',    url:'https://www.google.com'},
-    {label:'▶ YouTube',   url:'https://www.youtube.com'},
-    {label:'📖 Wikipedia', url:'https://zh.wikipedia.org'},
-    {label:'💻 GitHub',    url:'https://github.com'},
-    {label:'🌤 天氣',      url:'https://www.cwb.gov.tw'},
-    {label:'📰 HN',        url:'https://news.ycombinator.com'},
-  ];
 
   const [inputUrl,setInputUrl]=useState('');
   const [loadedUrl,setLoadedUrl]=useState(()=>{
