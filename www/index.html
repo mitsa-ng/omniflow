@@ -2492,21 +2492,55 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
     const fileName=`omniflow-backup-${dateStr}.json`;
     const blob=new Blob([json],{type:'application/json'});
 
-    /* ── 1. Android：Capacitor Share（彈出系統分享畫面）── */
-    if(IS_CAPACITOR && window.Capacitor?.Plugins?.Share){
-      try{
-        const base64 = btoa(unescape(encodeURIComponent(json)));
-        await window.Capacitor.Plugins.Share.share({
-          title: 'OmniFlow 備份',
-          text: 'OmniFlow 資料備份',
-          url: `data:application/json;base64,${base64}`,
-        });
-        showToast('success','✅ 已開啟分享畫面');
-        return;
-      }catch(e){
-        console.log('Share failed:',e);
+    /* ── 1. Android 資料導出s── */
+const exportAllData = async () => {
+  try {
+    // 1. 收集所有儲存在 DB 中的 JSON 資料
+    const allData = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      try {
+        allData[key] = JSON.parse(localStorage.getItem(key));
+      } catch (e) {
+        allData[key] = localStorage.getItem(key); // 若非 JSON 則存純文字
       }
     }
+
+    const blob = new Blob([JSON.stringify(allData, null, 2)], { type: 'application/json' });
+    const fileName = `OmniFlow_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+
+    // 2. 讓使用者決定存放位置 (優先使用 File System Access API)
+    if ('showSaveFilePicker' in window) {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: fileName,
+        types: [{
+          description: 'JSON Files',
+          accept: { 'application/json': ['.json'] },
+        }],
+      });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      alert('資料已成功匯出至指定位置');
+    } else {
+      // 3. 針對 Android/行動端不支援 FilePicker 的替代方案 (下載至預設下載夾)
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      alert('匯出完成，請在下載資料夾中查看檔案');
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError') {
+      console.error('導出失敗:', err);
+      alert('導出過程中發生錯誤');
+    }
+  }
+};
 
     /* ── 2. 桌面現代瀏覽器：File System Access API（可選存檔位置）── */
     if(window.showSaveFilePicker){
