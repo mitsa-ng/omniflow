@@ -1456,13 +1456,6 @@ function AccountingChart({txns,cats}){
           ,d.m)
         );
       }),
-      /* Legend */
-      h('g',null,
-        h('rect',{x:4,y:4,width:10,height:10,rx:2,fill:'var(--accent)',opacity:0.8}),
-        h('text',{x:17,y:13,style:{fontSize:'10px',fill:'var(--text2)',fontFamily:'DM Mono,monospace'}},'收入'),
-        h('rect',{x:54,y:4,width:10,height:10,rx:2,fill:'var(--danger)',opacity:0.7}),
-        h('text',{x:67,y:13,style:{fontSize:'10px',fill:'var(--text2)',fontFamily:'DM Mono,monospace'}},'支出')
-      )
     );
   };
 
@@ -1572,11 +1565,22 @@ function AccountingChart({txns,cats}){
       h('div',{className:'chart-wrap'},renderDailyLine())
     ),
 
-    /* 近6個月收支長條圖 */
-    h('div',{className:'chart-section'},
-      h('div',{className:'chart-title'},'近 4 個月收支'),
-      h('div',{className:'chart-wrap'},renderBar6())
+/* 近 4 個月收支長條圖 */
+h('div', { className: 'chart-section' },
+  h('div', { className: 'chart-title' }, '近 4 個月收支'),
+  
+  /* Legend - 使用 SVG 包裹以便正確渲染圖形標籤 */
+  h('svg', { width: '100%', height: '20px', style: { marginBottom: '8px' } },
+    h('g', null,
+      h('rect', { x: 4, y: 4, width: 10, height: 10, rx: 2, fill: 'var(--accent)', opacity: 0.8 }),
+      h('text', { x: 17, y: 13, style: { fontSize: '10px', fill: 'var(--text2)', fontFamily: 'DM Mono,monospace' } }, '收入'),
+      h('rect', { x: 54, y: 4, width: 10, height: 10, rx: 2, fill: 'var(--danger)', opacity: 0.7 }),
+      h('text', { x: 67, y: 13, style: { fontSize: '10px', fill: 'var(--text2)', fontFamily: 'DM Mono,monospace' } }, '支出')
     )
+  ),
+
+  h('div', { className: 'chart-wrap' }, renderBar6())
+)
   );
 }
 
@@ -2498,7 +2502,7 @@ const handleExport = () => {
     'calcHistory', 'pomoSettings', 'pomoHistory', 'bossMode'
   ];
   const payload = {
-    _version: '1.4.2l.5',
+    _version: ' v1.4.3',
     _exportedAt: new Date().toISOString(),
     _app: 'OmniFlow',
     data: {}
@@ -3032,7 +3036,7 @@ h('div', { className: 'settings-section' },
       h('div',{className:'settings-section-title'},'關於 OmniFlow'),
       h('div',{className:'card'},
         h('div',{style:{display:'flex',flexDirection:'column',gap:'12px'}},
-          [['版本','v1.4.2l.5'],['資料儲存','本機'],['同步','尚未實作'],['AI 功能','尚未實作']].map(([k,v])=>
+          [['版本',' v1.4.3'],['資料儲存','本機'],['同步','尚未實作'],['AI 功能','尚未實作']].map(([k,v])=>
             h('div',{key:k,style:{display:'flex',justifyContent:'space-between'}},
               h('span',{style:{fontSize:'13px',color:'var(--text2)',fontWeight:'600'}},k),
               h('span',{style:{fontSize:'13px',fontFamily:'DM Mono,monospace'}},v)
