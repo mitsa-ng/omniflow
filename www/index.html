@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0e0f11">
+<meta name="theme-color" content="#d9dadb">
 <title>OmniFlow</title>
 <script>
 (function() {
@@ -125,7 +125,8 @@ body{background:var(--bg);}
 .sidebar {
   display: none;
   width: var(--sidebar-w);
-  background: rgba(var(--surface-rgb,22,24,28), 0.9);
+  background: rgba(var(--surface-rgb,22,24,28), 0.97);
+  background-color: var(--surface);
   backdrop-filter: blur(12px);
   border-right: 1px solid var(--border);
   flex-direction: column;
@@ -175,8 +176,13 @@ body{background:var(--bg);}
   padding: 24px;
   padding-bottom: calc(var(--nav-h) + var(--safe-bottom, 0px) + 16px);
 }
+@media(min-width:768px){
+  .content { padding-bottom: 24px; }
+}
 
 /* ── Mobile < 768px: Bottom Nav ── */
+.nav { display: none; }
+
 @media (max-width: 767px) {
   .nav {
     display: flex;
@@ -522,9 +528,9 @@ textarea.form-input{resize:vertical;min-height:100px;line-height:1.6;}
 @keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
 
 /* ── Settings ── */
-.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px;}
-@media(min-width:500px){.theme-grid{grid-template-columns:repeat(6,1fr);}}
-.theme-swatch{aspect-ratio:1;border-radius:12px;cursor:pointer;border:2px solid transparent;transition:all 0.15s;display:flex;flex-direction:column;justify-content:flex-end;padding:8px;position:relative;overflow:hidden;}
+.theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px;margin-bottom:8px;}
+@media(min-width:768px){.theme-grid{grid-template-columns:repeat(auto-fill,minmax(90px,1fr));}}
+.theme-swatch{aspect-ratio:1;min-height:72px;border-radius:12px;cursor:pointer;border:2px solid transparent;transition:all 0.15s;display:flex;flex-direction:column;justify-content:flex-end;padding:8px;position:relative;overflow:hidden;}
 .theme-swatch.active{box-shadow:0 0 0 2px var(--text);}
 .theme-swatch-bar{height:6px;border-radius:3px;margin-bottom:5px;}
 .theme-swatch-name{font-size:9px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;}
