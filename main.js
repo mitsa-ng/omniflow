@@ -34,11 +34,42 @@ function saveJellyfinHostToFile(host) {
   } catch(e) {}
 }
 
+/* ── 啟動頁面設定 ── */
+let startupTab = 'dashboard'; // 預設值
+
+function loadStartupTab() {
+  try {
+    const data = fs.readFileSync(
+      path.join(app.getPath('userData'), 'startup-tab.txt'), 'utf8'
+    ).trim();
+    if (data) startupTab = data;
+  } catch(e) { /* 第一次執行沒有檔案，使用預設值 */ }
+}
+
+function saveStartupTabToFile(tabId) {
+  try {
+    fs.writeFileSync(
+      path.join(app.getPath('userData'), 'startup-tab.txt'), tabId, 'utf8'
+    );
+  } catch(e) {}
+}
+
 /* 接收 renderer 傳來的 Jellyfin host 設定 */
 ipcMain.on('set-jellyfin-host', (event, host) => {
   jellyfinHost = host.trim();
   saveJellyfinHostToFile(jellyfinHost);
   console.log('Jellyfin host updated:', jellyfinHost);
+});
+
+/* 啟動頁面 IPC */
+ipcMain.on('set-startup-tab', (event, tabId) => {
+  startupTab = tabId;
+  saveStartupTabToFile(tabId);
+  console.log('Startup tab updated:', tabId);
+});
+
+ipcMain.handle('get-startup-tab', () => {
+  return startupTab;
 });
 
 /* 處理 webview 的檔案選擇 */
@@ -727,6 +758,7 @@ function buildMenu() {
 
 app.whenReady().then(() => {
   loadJellyfinHost(); // 啟動時讀取已儲存的設定
+  loadStartupTab();   // 啟動時讀取啟動頁面設定
 
   /* defaultSession */
   setupSessionHeaders(session.defaultSession);

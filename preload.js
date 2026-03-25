@@ -1,5 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+const { contextBridge, ipcRenderer } = require('electron');
+
 contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
   platform: process.platform,
@@ -12,5 +14,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   /* 檔案選擇對話框 */
   selectFiles: (options) => {
     return ipcRenderer.invoke('select-files', options);
+  },
+
+  /* 啟動頁面設定 */
+  setStartupTab: (tabId) => {
+    ipcRenderer.send('set-startup-tab', tabId);
+  },
+  getStartupTab: () => {
+    return ipcRenderer.invoke('get-startup-tab');
   },
 });
