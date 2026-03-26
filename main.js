@@ -80,7 +80,7 @@ ipcMain.handle('get-startup-tab', () => {
 // 建立方式見下方部署指南
 const GOOGLE_CLIENT_ID     = process.env.GOOGLE_CLIENT_ID     || 'CLIENT_ID_REMOVED';
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || 'CLIENT_SECRET_REMOVED';
-const GOOGLE_REDIRECT_URI  = 'http://localhost:42813/oauth2callback';
+const GOOGLE_REDIRECT_URI  = 'https://omniflow-oauth.s11327050.workers.dev/callback';
 const DRIVE_FOLDER_NAME    = 'OmniFlow Backup';
 const BACKUP_FILENAME      = 'omniflow-sync.json';
 
