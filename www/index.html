@@ -2733,9 +2733,12 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
   const IS_CAPACITOR = !IS_ELECTRON && !!(window?.Capacitor?.isNative);
   const CAN_SYNC     = IS_ELECTRON || IS_CAPACITOR;
 
-  // ★ 手機端：填入 Google Cloud Console 建立「Android」類型憑證的 Client ID
-  // 建立路徑：API 和服務 → 憑證 → 建立憑證 → OAuth 用戶端 ID → Android
-  // 需填入：套件名稱 com.omniflowlite.app + 你的 SHA-1
+  // ★ 填入你部署的 Cloudflare Worker URL（見下方部署指南）
+  // 格式：https://omniflow-oauth.你的帳號.workers.dev/callback
+  const MOBILE_REDIRECT_URI = 'https://omniflow-oauth.s11327050.workers.dev/callback';
+
+  // ★ 手機端：填入 Google Cloud Console 建立「Web 應用程式」類型憑證的 Client ID
+  // redirect URI 填入上方的 MOBILE_REDIRECT_URI
   const MOBILE_CLIENT_ID = '***REMOVED***';
 
   const DATA_KEYS = ['transactions','categories','events','todos','notes',
@@ -2849,7 +2852,7 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({
             code, client_id: MOBILE_CLIENT_ID,
-            redirect_uri: 'com.omniflow.app://oauth',
+            redirect_uri: MOBILE_REDIRECT_URI,
             grant_type: 'authorization_code',
             code_verifier: storedVerifier,
           }).toString(),
@@ -2936,7 +2939,7 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
         localStorage.setItem('gdrive_pkce_verifier', verifier);
         const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
         authUrl.searchParams.set('client_id',             MOBILE_CLIENT_ID);
-        authUrl.searchParams.set('redirect_uri',          'com.omniflow.app://oauth');
+        authUrl.searchParams.set('redirect_uri',          MOBILE_REDIRECT_URI);
         authUrl.searchParams.set('response_type',         'code');
         authUrl.searchParams.set('scope',                 'https://www.googleapis.com/auth/drive.file openid email');
         authUrl.searchParams.set('access_type',           'offline');
