@@ -2729,24 +2729,146 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
   };
 
   /* ══ Google Drive 雲端同步 ══════════════════════════════ */
-  const IS_ELECTRON = !!window.electronAPI?.isElectron;
+  const IS_ELECTRON  = !!window.electronAPI?.isElectron;
+  const IS_CAPACITOR = !IS_ELECTRON && !!(window?.Capacitor?.isNative);
+  const CAN_SYNC     = IS_ELECTRON || IS_CAPACITOR;
+
+  // ★ 手機端：填入 Google Cloud Console 建立「Android」類型憑證的 Client ID
+  // 建立路徑：API 和服務 → 憑證 → 建立憑證 → OAuth 用戶端 ID → Android
+  // 需填入：套件名稱 com.omniflowlite.app + 你的 SHA-1
+  const MOBILE_CLIENT_ID = '***REMOVED***';
+
   const DATA_KEYS = ['transactions','categories','events','todos','notes',
     'wheelItems','theme','customTheme','navOrder','calcHistory',
     'pomoSettings','pomoHistory','bossMode','startupTab'];
 
-  const [syncStatus,   setSyncStatus]   = useState('idle'); // idle|loading|ok|error
-  const [syncMsg,      setSyncMsg]      = useState('');
-  const [syncAccount,  setSyncAccount]  = useState(null);   // { email } | null
-  const [syncLastTime, setSyncLastTime] = useState(()=>DB.get('syncLastTime',''));
+  const [syncStatus,     setSyncStatus]     = useState('idle');
+  const [syncMsg,        setSyncMsg]        = useState('');
+  const [syncAccount,    setSyncAccount]    = useState(null);
+  const [syncLastTime,   setSyncLastTime]   = useState(()=>DB.get('syncLastTime',''));
   const [showMergeModal, setShowMergeModal] = useState(false);
-  const [mergePreview,   setMergePreview]   = useState(null); // { cloud, local, merged }
+  const [mergePreview,   setMergePreview]   = useState(null);
+  const [pkceVerifier,   setPkceVerifier]   = useState(null);
 
-  /* 讀取登入狀態（僅 Electron）*/
+  /* ── 手機端 token 管理（localStorage）─────────────────── */
+  const getMobileToken  = ()  => { try{ return JSON.parse(localStorage.getItem('gdrive_mobile_token')); }catch{ return null; } };
+  const saveMobileToken = (t) => localStorage.setItem('gdrive_mobile_token', JSON.stringify(t));
+  const clearMobileToken= ()  => localStorage.removeItem('gdrive_mobile_token');
+
+  /* ── PKCE helpers ─────────────────────────────────────── */
+  const genVerifier = () => {
+    const arr = new Uint8Array(32);
+    crypto.getRandomValues(arr);
+    return btoa(String.fromCharCode(...arr)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+  };
+  const genChallenge = async (verifier) => {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+  };
+
+  /* ── 手機端：refresh access_token ────────────────────── */
+  const mobileRefresh = async (refreshToken) => {
+    const r = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: MOBILE_CLIENT_ID, refresh_token: refreshToken, grant_type: 'refresh_token' }).toString(),
+    });
+    if (!r.ok) throw new Error('refresh_failed');
+    return await r.json();
+  };
+
+  /* ── 手機端：取得有效 access_token ───────────────────── */
+  const getMobileAccessToken = async () => {
+    const t = getMobileToken();
+    if (!t) throw new Error('not_logged_in');
+    if (t.expiry_date && Date.now() > t.expiry_date - 60000) {
+      const refreshed = await mobileRefresh(t.refresh_token);
+      const newT = { ...t, access_token: refreshed.access_token, expiry_date: Date.now() + refreshed.expires_in * 1000 };
+      saveMobileToken(newT); return newT.access_token;
+    }
+    return t.access_token;
+  };
+
+  /* ── Drive API 共用函數 ───────────────────────────────── */
+  const driveGetFolder = async (token) => {
+    const q = encodeURIComponent(`name='OmniFlow Backup' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`, { headers:{ Authorization:`Bearer ${token}` } });
+    const d = await r.json();
+    if (d.files?.length) return d.files[0].id;
+    const cr = await fetch('https://www.googleapis.com/drive/v3/files', {
+      method:'POST', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' },
+      body: JSON.stringify({ name:'OmniFlow Backup', mimeType:'application/vnd.google-apps.folder' }),
+    });
+    return (await cr.json()).id;
+  };
+  const driveFindFile = async (token, folderId) => {
+    const q = encodeURIComponent(`name='omniflow-sync.json' and '${folderId}' in parents and trashed=false`);
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,modifiedTime)`, { headers:{ Authorization:`Bearer ${token}` } });
+    const d = await r.json(); return d.files?.length ? d.files[0] : null;
+  };
+  const driveUpload = async (token, folderId, fileId, content) => {
+    const b = 'OmniFlowBoundary';
+    const meta = JSON.stringify(fileId ? { name:'omniflow-sync.json' } : { name:'omniflow-sync.json', parents:[folderId] });
+    const body = `--${b}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${b}--`;
+    const url  = fileId ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart` : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+    const r = await fetch(url, { method: fileId?'PATCH':'POST', headers:{ Authorization:`Bearer ${token}`, 'Content-Type':`multipart/related; boundary="${b}"` }, body });
+    if (!r.ok) throw new Error('upload_failed');
+  };
+  const driveDownload = async (token, fileId) => {
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { headers:{ Authorization:`Bearer ${token}` } });
+    if (!r.ok) throw new Error('download_failed'); return await r.text();
+  };
+
+  /* ── 讀取登入狀態 ────────────────────────────────────── */
   useEffect(()=>{
-    if(!IS_ELECTRON) return;
-    window.electronAPI.gdriveGetStatus().then(s=>{
-      if(s.loggedIn) setSyncAccount({ email: s.email });
-    }).catch(()=>{});
+    if (IS_ELECTRON) {
+      window.electronAPI.gdriveGetStatus().then(s=>{ if(s.loggedIn) setSyncAccount({ email:s.email }); }).catch(()=>{});
+    } else if (IS_CAPACITOR) {
+      const t = getMobileToken(); if (t?.email) setSyncAccount({ email:t.email });
+    }
+  },[]);
+
+  /* ── 手機端：監聽 OAuth 回調 appUrlOpen ──────────────── */
+  useEffect(()=>{
+    if (!IS_CAPACITOR) return;
+    const { App } = window?.Capacitor?.Plugins || {};
+    if (!App) return;
+    const handler = App.addListener('appUrlOpen', async (data) => {
+      const url = data.url || '';
+      if (!url.startsWith('com.omniflow.app://oauth')) return;
+      const urlObj = new URL(url.replace('com.omniflow.app://oauth', 'https://x.x/oauth'));
+      const code  = urlObj.searchParams.get('code');
+      const error = urlObj.searchParams.get('error');
+      if (error || !code) { setSyncStatus('error'); setSyncMsg('❌ 登入取消或失敗'); return; }
+      const storedVerifier = localStorage.getItem('gdrive_pkce_verifier');
+      if (!storedVerifier) { setSyncStatus('error'); setSyncMsg('❌ PKCE 驗證碼遺失，請重試'); return; }
+      try {
+        setSyncStatus('loading'); setSyncMsg('正在取得授權…');
+        const resp = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            code, client_id: MOBILE_CLIENT_ID,
+            redirect_uri: 'com.omniflow.app://oauth',
+            grant_type: 'authorization_code',
+            code_verifier: storedVerifier,
+          }).toString(),
+        });
+        const tokens = await resp.json();
+        if (tokens.error) throw new Error(tokens.error_description || tokens.error);
+        tokens.expiry_date = Date.now() + tokens.expires_in * 1000;
+        const uResp = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', { headers:{ Authorization:`Bearer ${tokens.access_token}` } });
+        const uInfo = await uResp.json();
+        tokens.email = uInfo.email;
+        saveMobileToken(tokens);
+        localStorage.removeItem('gdrive_pkce_verifier');
+        setSyncAccount({ email: uInfo.email });
+        setSyncStatus('ok'); setSyncMsg(`✅ 已登入：${uInfo.email}`);
+        const { Browser } = window?.Capacitor?.Plugins || {};
+        Browser?.close?.();
+      } catch(e) { setSyncStatus('error'); setSyncMsg('❌ 授權失敗：' + e.message); }
+    });
+    return () => handler?.remove?.();
   },[]);
 
   /* 打包本機資料成 payload */
@@ -2801,18 +2923,37 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
   /* Google 登入 */
   const handleGDriveLogin = async () => {
     setSyncStatus('loading'); setSyncMsg('正在開啟 Google 登入…');
-    try {
-      const result = await window.electronAPI.gdriveLogin();
-      setSyncAccount({ email: result.email });
-      setSyncStatus('ok'); setSyncMsg(`已登入：${result.email}`);
-    } catch(e) {
-      setSyncStatus('error'); setSyncMsg('登入失敗或已取消');
+    if (IS_ELECTRON) {
+      try {
+        const result = await window.electronAPI.gdriveLogin();
+        setSyncAccount({ email: result.email });
+        setSyncStatus('ok'); setSyncMsg(`已登入：${result.email}`);
+      } catch(e) { setSyncStatus('error'); setSyncMsg('登入失敗或已取消'); }
+    } else if (IS_CAPACITOR) {
+      try {
+        const verifier   = genVerifier();
+        const challenge  = await genChallenge(verifier);
+        localStorage.setItem('gdrive_pkce_verifier', verifier);
+        const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+        authUrl.searchParams.set('client_id',             MOBILE_CLIENT_ID);
+        authUrl.searchParams.set('redirect_uri',          'com.omniflow.app://oauth');
+        authUrl.searchParams.set('response_type',         'code');
+        authUrl.searchParams.set('scope',                 'https://www.googleapis.com/auth/drive.file openid email');
+        authUrl.searchParams.set('access_type',           'offline');
+        authUrl.searchParams.set('prompt',                'consent');
+        authUrl.searchParams.set('code_challenge',        challenge);
+        authUrl.searchParams.set('code_challenge_method', 'S256');
+        const { Browser } = window?.Capacitor?.Plugins || {};
+        await Browser?.open({ url: authUrl.toString(), windowName: '_self' });
+        setSyncStatus('idle'); setSyncMsg('請在瀏覽器中完成登入…');
+      } catch(e) { setSyncStatus('error'); setSyncMsg('❌ 無法開啟登入頁面'); }
     }
   };
 
   /* 登出 */
   const handleGDriveLogout = async () => {
-    await window.electronAPI.gdriveLogout();
+    if (IS_ELECTRON) await window.electronAPI.gdriveLogout().catch(()=>{});
+    else clearMobileToken();
     setSyncAccount(null); setSyncStatus('idle'); setSyncMsg('');
   };
 
@@ -2820,36 +2961,44 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
   const handlePush = async () => {
     setSyncStatus('loading'); setSyncMsg('正在上傳到 Google Drive…');
     try {
-      const payload = buildPayload();
-      await window.electronAPI.gdrivePush(JSON.stringify(payload));
+      const json = JSON.stringify(buildPayload());
+      if (IS_ELECTRON) {
+        await window.electronAPI.gdrivePush(json);
+      } else {
+        const token = await getMobileAccessToken();
+        const fId   = await driveGetFolder(token);
+        const file  = await driveFindFile(token, fId);
+        await driveUpload(token, fId, file?.id||null, json);
+      }
       const t = new Date().toLocaleString('zh-TW');
       DB.set('syncLastTime', t); setSyncLastTime(t);
       setSyncStatus('ok'); setSyncMsg('✅ 已上傳到 Google Drive');
-    } catch(e) {
-      setSyncStatus('error'); setSyncMsg('❌ 上傳失敗：' + (e.message||'未知錯誤'));
-    }
+    } catch(e) { setSyncStatus('error'); setSyncMsg('❌ 上傳失敗：' + (e.message||'未知錯誤')); }
   };
 
-  /* 下載並合併（Pull + Merge）*/
+  /* 下載並合併（Pull）*/
   const handlePull = async () => {
     setSyncStatus('loading'); setSyncMsg('正在從 Google Drive 下載…');
     try {
-      const result = await window.electronAPI.gdrivePull();
-      if(!result.ok){
-        setSyncStatus('warn'); setSyncMsg('☁️ 雲端尚無備份，請先上傳一次');
-        return;
+      let content, modifiedTime;
+      if (IS_ELECTRON) {
+        const result = await window.electronAPI.gdrivePull();
+        if (!result.ok) { setSyncStatus('warn'); setSyncMsg('☁️ 雲端尚無備份，請先上傳一次'); return; }
+        content = result.content; modifiedTime = result.modifiedTime;
+      } else {
+        const token = await getMobileAccessToken();
+        const fId   = await driveGetFolder(token);
+        const file  = await driveFindFile(token, fId);
+        if (!file) { setSyncStatus('warn'); setSyncMsg('☁️ 雲端尚無備份，請先上傳一次'); return; }
+        content = await driveDownload(token, file.id); modifiedTime = file.modifiedTime;
       }
-      const cloud = JSON.parse(result.content);
-      if(cloud._app !== 'OmniFlow') throw new Error('檔案格式不符');
-
-      const local = buildPayload();
+      const cloud = JSON.parse(content);
+      if (cloud._app !== 'OmniFlow') throw new Error('檔案格式不符');
+      const local  = buildPayload();
       const merged = mergePayloads(local, cloud);
-      setMergePreview({ cloud, local, merged, modifiedTime: result.modifiedTime });
-      setShowMergeModal(true);
-      setSyncStatus('idle'); setSyncMsg('');
-    } catch(e) {
-      setSyncStatus('error'); setSyncMsg('❌ 下載失敗：' + (e.message||'未知錯誤'));
-    }
+      setMergePreview({ cloud, local, merged, modifiedTime });
+      setShowMergeModal(true); setSyncStatus('idle'); setSyncMsg('');
+    } catch(e) { setSyncStatus('error'); setSyncMsg('❌ 下載失敗：' + (e.message||'未知錯誤')); }
   };
 
   /* 確認套用合併 */
@@ -3343,7 +3492,7 @@ h('div', { className: 'settings-section' },
 
 /* ── Google Drive 雲端同步 ── */
 /* 如果在開發環境看不到，請暫時將 IS_ELECTRON && 改為 true && 進行排錯 */
-IS_ELECTRON && h('div', { className: 'settings-section' },
+CAN_SYNC && h('div', { className: 'settings-section' },
   h('div', { className: 'settings-section-title' }, '雲端同步'),
   h('div', { className: 'card' },
     /* 未登入 */

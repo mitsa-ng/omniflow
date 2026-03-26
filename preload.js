@@ -1,3 +1,4 @@
+
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
@@ -23,6 +24,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
 
   /* Google Drive 雲端同步 */
+  gdriveGetAccessToken: () => ipcRenderer.invoke('gdrive-get-access-token'),
   gdriveLogin:     ()          => ipcRenderer.invoke('gdrive-login'),
   gdriveLogout:    ()          => ipcRenderer.invoke('gdrive-logout'),
   gdriveGetStatus: ()          => ipcRenderer.invoke('gdrive-get-status'),

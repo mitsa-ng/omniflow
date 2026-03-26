@@ -1,5 +1,3 @@
-// preload.js 或 main.js 頂部加入
-
 const { app, BrowserWindow, shell, Menu, session, ipcMain, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -213,6 +211,11 @@ async function downloadBackup(token, fileId) {
   if (!resp.ok) throw new Error(`download_failed: ${resp.status}`);
   return await resp.text();
 }
+
+/* ── IPC: 直接回傳 access_token 給 renderer 端 Drive API 呼叫 ── */
+ipcMain.handle('gdrive-get-access-token', async () => {
+  return await getAccessToken();
+});
 
 /* ── IPC: Google OAuth 登入 ──────────────────────────────── */
 ipcMain.handle('gdrive-login', async () => {

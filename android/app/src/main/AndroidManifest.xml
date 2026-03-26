@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Google OAuth Custom URL Scheme 回調 -->
+            <intent-filter android:label="OmniFlow OAuth">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.omniflow.app" android:host="oauth" />
+            </intent-filter>
+
         </activity>
 
         <provider

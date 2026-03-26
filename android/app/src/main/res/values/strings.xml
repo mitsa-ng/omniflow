@@ -4,4 +4,6 @@
     <string name="title_activity_main">OmniFlow</string>
     <string name="package_name">com.omniflow.app</string>
     <string name="custom_url_scheme">com.omniflow.app</string>
+    <!-- Google OAuth: 填入 Google Cloud Console 的 Web Client ID（Android 用 Web 型） -->
+    <string name="google_oauth_client_id">YOUR_WEB_CLIENT_ID.apps.googleusercontent.com</string>
 </resources>
