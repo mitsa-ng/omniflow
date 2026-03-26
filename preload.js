@@ -1,7 +1,5 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-const { contextBridge, ipcRenderer } = require('electron');
-
 contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
   platform: process.platform,
@@ -23,4 +21,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getStartupTab: () => {
     return ipcRenderer.invoke('get-startup-tab');
   },
+
+  /* Google Drive 雲端同步 */
+  gdriveLogin:     ()          => ipcRenderer.invoke('gdrive-login'),
+  gdriveLogout:    ()          => ipcRenderer.invoke('gdrive-logout'),
+  gdriveGetStatus: ()          => ipcRenderer.invoke('gdrive-get-status'),
+  gdrivePush:      (json)      => ipcRenderer.invoke('gdrive-push', json),
+  gdrivePull:      ()          => ipcRenderer.invoke('gdrive-pull'),
 });

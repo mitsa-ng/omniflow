@@ -72,6 +72,266 @@ ipcMain.handle('get-startup-tab', () => {
   return startupTab;
 });
 
+/* ══════════════════════════════════════════
+   GOOGLE DRIVE 同步
+   ─ 使用 OAuth 2.0 + Drive REST API
+   ─ token 儲存在 userData/gdrive-token.json
+ ══════════════════════════════════════════ */
+
+// ★ 請到 Google Cloud Console 填入你自己的 Client ID / Secret
+// 建立方式見下方部署指南
+const GOOGLE_CLIENT_ID     = process.env.GOOGLE_CLIENT_ID     || 'CLIENT_ID_REMOVED';
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || 'CLIENT_SECRET_REMOVED';
+const GOOGLE_REDIRECT_URI  = 'http://localhost:42813/oauth2callback';
+const DRIVE_FOLDER_NAME    = 'OmniFlow Backup';
+const BACKUP_FILENAME      = 'omniflow-sync.json';
+
+const TOKEN_PATH = path.join(app.getPath('userData'), 'gdrive-token.json');
+
+let gdriveTokens = null; // { access_token, refresh_token, expiry_date }
+
+function loadGDriveToken() {
+  try {
+    const raw = fs.readFileSync(TOKEN_PATH, 'utf8');
+    gdriveTokens = JSON.parse(raw);
+  } catch(e) { gdriveTokens = null; }
+}
+
+function saveGDriveToken(tokens) {
+  gdriveTokens = tokens;
+  try { fs.writeFileSync(TOKEN_PATH, JSON.stringify(tokens), 'utf8'); } catch(e) {}
+}
+
+function clearGDriveToken() {
+  gdriveTokens = null;
+  try { fs.unlinkSync(TOKEN_PATH); } catch(e) {}
+}
+
+/* 用 refresh_token 換新的 access_token */
+async function refreshAccessToken() {
+  if (!gdriveTokens?.refresh_token) throw new Error('no_refresh_token');
+  const resp = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id:     GOOGLE_CLIENT_ID,
+      client_secret: GOOGLE_CLIENT_SECRET,
+      refresh_token: gdriveTokens.refresh_token,
+      grant_type:    'refresh_token',
+    }).toString(),
+  });
+  if (!resp.ok) throw new Error('refresh_failed');
+  const data = await resp.json();
+  gdriveTokens = {
+    ...gdriveTokens,
+    access_token: data.access_token,
+    expiry_date:  Date.now() + data.expires_in * 1000,
+  };
+  saveGDriveToken(gdriveTokens);
+  return gdriveTokens.access_token;
+}
+
+/* 取得有效的 access_token（自動 refresh）*/
+async function getAccessToken() {
+  if (!gdriveTokens) throw new Error('not_logged_in');
+  const isExpired = gdriveTokens.expiry_date && Date.now() > gdriveTokens.expiry_date - 60000;
+  if (isExpired) return await refreshAccessToken();
+  return gdriveTokens.access_token;
+}
+
+/* 取得或建立 OmniFlow Backup 資料夾，回傳 folderId */
+async function getOrCreateFolder(token) {
+  // 搜尋是否已存在
+  const q = encodeURIComponent(`name='${DRIVE_FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const searchResp = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const searchData = await searchResp.json();
+  if (searchData.files && searchData.files.length > 0) return searchData.files[0].id;
+
+  // 不存在則建立
+  const createResp = await fetch('https://www.googleapis.com/drive/v3/files', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: DRIVE_FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder' }),
+  });
+  const folder = await createResp.json();
+  return folder.id;
+}
+
+/* 搜尋備份檔，回傳 fileId 或 null */
+async function findBackupFile(token, folderId) {
+  const q = encodeURIComponent(`name='${BACKUP_FILENAME}' and '${folderId}' in parents and trashed=false`);
+  const resp = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await resp.json();
+  return (data.files && data.files.length > 0) ? data.files[0] : null;
+}
+
+/* 上傳（新建或更新）備份檔 */
+async function uploadBackup(token, folderId, fileId, jsonContent) {
+  const boundary = '-------OmniFlowBoundary';
+  const metadata = JSON.stringify(
+    fileId
+      ? { name: BACKUP_FILENAME }
+      : { name: BACKUP_FILENAME, parents: [folderId] }
+  );
+  const body = [
+    `--${boundary}`,
+    'Content-Type: application/json; charset=UTF-8',
+    '',
+    metadata,
+    `--${boundary}`,
+    'Content-Type: application/json',
+    '',
+    jsonContent,
+    `--${boundary}--`,
+  ].join('\r\n');
+
+  const url = fileId
+    ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`
+    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+
+  const resp = await fetch(url, {
+    method: fileId ? 'PATCH' : 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': `multipart/related; boundary="${boundary}"`,
+    },
+    body,
+  });
+  if (!resp.ok) throw new Error(`upload_failed: ${resp.status}`);
+  return await resp.json();
+}
+
+/* 下載備份檔內容 */
+async function downloadBackup(token, fileId) {
+  const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!resp.ok) throw new Error(`download_failed: ${resp.status}`);
+  return await resp.text();
+}
+
+/* ── IPC: Google OAuth 登入 ──────────────────────────────── */
+ipcMain.handle('gdrive-login', async () => {
+  return new Promise((resolve, reject) => {
+    const http = require('http');
+
+    // 建立本地伺服器監聽 Google 的回調 (Callback)
+    const server = http.createServer(async (req, res) => {
+      const url = new URL(req.url, `http://localhost:42813`);
+      const code = url.searchParams.get('code');
+      const error = url.searchParams.get('error');
+
+      // 設定回傳給使用者的網頁內容
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+
+      if (error) {
+        res.end('<html><body style="text-align:center;padding-top:50px;"><h2>❌ 登入取消或發生錯誤</h2><p>你可以關閉此視窗並回到 App。</p></body></html>');
+        server.close();
+        return reject(new Error('login_cancelled'));
+      }
+
+      if (code) {
+        // 先回傳成功頁面給瀏覽器
+        res.end('<html><body style="text-align:center;padding-top:50px;"><h2>✅ 登入成功！</h2><p>現在你可以關閉此瀏覽器視窗，並回到 OmniFlow App。</p></body></html>');
+        server.close();
+
+        // 開始交換 Token 邏輯
+        try {
+          const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              code,
+              client_id:     GOOGLE_CLIENT_ID,
+              client_secret: GOOGLE_CLIENT_SECRET,
+              redirect_uri:  GOOGLE_REDIRECT_URI,
+              grant_type:    'authorization_code',
+            }).toString(),
+          });
+          
+          const tokens = await tokenResp.json();
+          if (tokens.error) return reject(new Error(tokens.error));
+
+          tokens.expiry_date = Date.now() + tokens.expires_in * 1000;
+          saveGDriveToken(tokens);
+
+          // 取得使用者 email
+          const userResp = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+            headers: { Authorization: `Bearer ${tokens.access_token}` },
+          });
+          const userInfo = await userResp.json();
+          resolve({ email: userInfo.email });
+        } catch(e) { 
+          reject(e); 
+        }
+      }
+    });
+
+    // 啟動 Server 並開啟外部瀏覽器
+    server.listen(42813, () => {
+      const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+      authUrl.searchParams.set('client_id',     GOOGLE_CLIENT_ID);
+      authUrl.searchParams.set('redirect_uri',  GOOGLE_REDIRECT_URI);
+      authUrl.searchParams.set('response_type', 'code');
+      authUrl.searchParams.set('scope',         'https://www.googleapis.com/auth/drive.file openid email');
+      authUrl.searchParams.set('access_type',   'offline');
+      authUrl.searchParams.set('prompt',        'consent');
+
+      // 核心修改：不再使用 BrowserWindow，而是開啟外部瀏覽器
+      shell.openExternal(authUrl.toString());
+    });
+
+    server.on('error', (e) => {
+      console.error('Local server error:', e);
+      reject(e);
+    });
+  });
+});
+
+/* ── IPC: 取得登入狀態 ───────────────────────────────────── */
+ipcMain.handle('gdrive-get-status', async () => {
+  if (!gdriveTokens) return { loggedIn: false };
+  try {
+    const token = await getAccessToken();
+    const resp  = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const info = await resp.json();
+    return { loggedIn: true, email: info.email };
+  } catch(e) {
+    return { loggedIn: false };
+  }
+});
+
+/* ── IPC: 登出 ───────────────────────────────────────────── */
+ipcMain.handle('gdrive-logout', async () => {
+  clearGDriveToken();
+  return { ok: true };
+});
+
+/* ── IPC: 上傳同步（Push）────────────────────────────────── */
+ipcMain.handle('gdrive-push', async (event, jsonPayload) => {
+  const token    = await getAccessToken();
+  const folderId = await getOrCreateFolder(token);
+  const existing = await findBackupFile(token, folderId);
+  await uploadBackup(token, folderId, existing?.id || null, jsonPayload);
+  return { ok: true, updatedAt: new Date().toISOString() };
+});
+
+/* ── IPC: 下載同步（Pull）────────────────────────────────── */
+ipcMain.handle('gdrive-pull', async () => {
+  const token    = await getAccessToken();
+  const folderId = await getOrCreateFolder(token);
+  const file     = await findBackupFile(token, folderId);
+  if (!file) return { ok: false, reason: 'no_backup' };
+  const content = await downloadBackup(token, file.id);
+  return { ok: true, content, modifiedTime: file.modifiedTime };
+});
+
 /* 處理 webview 的檔案選擇 */
 ipcMain.handle('select-files', async (event, options) => {
   const result = await dialog.showOpenDialog({
@@ -759,6 +1019,7 @@ function buildMenu() {
 app.whenReady().then(() => {
   loadJellyfinHost(); // 啟動時讀取已儲存的設定
   loadStartupTab();   // 啟動時讀取啟動頁面設定
+  loadGDriveToken();  // 啟動時讀取 Google Drive token
 
   /* defaultSession */
   setupSessionHeaders(session.defaultSession);

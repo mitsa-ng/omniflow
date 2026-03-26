@@ -24,7 +24,8 @@
     "files": [
       "www/**/*",
       "main.js",
-      "preload.js"
+      "preload.js",
+      "webview-preload.js"
     ],
     "win": {
       "icon": "resources/icon.ico",
