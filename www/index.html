@@ -8,16 +8,28 @@
 <title>OmniFlow</title>
 <script>
 (function() {
-  var rt = document.documentElement;
-  var check = document.createElement('div');
-  check.style.paddingTop = 'env(safe-area-inset-top)';
-  check.style.paddingBottom = 'env(safe-area-inset-bottom)';
-  document.body.appendChild(check);
-  var pt = window.getComputedStyle(check).paddingTop;
-  var pb = window.getComputedStyle(check).paddingBottom;
-  document.body.removeChild(check);
-  if (pt && pt !== '0px' && pt !== 'auto') rt.style.setProperty('--safe-top', pt);
-  if (pb && pb !== '0px' && pb !== 'auto') rt.style.setProperty('--safe-bottom', pb);
+  const initSafeArea = () => {
+    var rt = document.documentElement;
+    var check = document.createElement('div');
+    check.style.paddingTop = 'env(safe-area-inset-top)';
+    check.style.paddingBottom = 'env(safe-area-inset-bottom)';
+    check.style.position = 'fixed'; // Ensure it doesn't affect layout
+    check.style.visibility = 'hidden';
+    
+    document.body.appendChild(check);
+    var pt = window.getComputedStyle(check).paddingTop;
+    var pb = window.getComputedStyle(check).paddingBottom;
+    document.body.removeChild(check);
+
+    if (pt && pt !== '0px' && pt !== 'auto') rt.style.setProperty('--safe-top', pt);
+    if (pb && pb !== '0px' && pb !== 'auto') rt.style.setProperty('--safe-bottom', pb);
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSafeArea);
+  } else {
+    initSafeArea();
+  }
 })();
 </script>
 <style>
@@ -1002,9 +1014,95 @@ select.form-input option{background:var(--surface2);}
 })();
 </script>
 </head>
-<script src="capacitor.js"></script>  <!-- Capacitor core --> 
 <body>
 <div id="root"></div>
+<script>
+  window._pendingOAuthToken = null;
+/* --- 跨平台 OAuth 處理中心 (Capacitor & Electron) --- */
+(function() {
+  const handleUrl = (urlStr) => {
+    if (!urlStr || !urlStr.startsWith('com.omniflow.app://')) return;
+    
+    console.log("收到 OAuth 回傳並開始解析:", urlStr);
+    
+    try {
+      const url = new URL(urlStr);
+      // 根據日誌，回傳參數可能是 token、code 或 codeId
+      const code = url.searchParams.get('code');
+      const codeId = url.searchParams.get('codeId');
+      const token = url.searchParams.get('token'); 
+
+      // 取得第一個有效的值
+      const finalAuthValue = code || codeId || token;
+      
+      if (finalAuthValue) {
+        console.log("成功取得授權值:", finalAuthValue);
+        
+        // 執行登入成功邏輯
+        if (typeof window.onGoogleLoginSuccess === 'function') {
+          window.onGoogleLoginSuccess(finalAuthValue);
+        } else {
+          // 針對「冷啟動」情況，App UI 可能尚未加載完成，先存入 localStorage
+          localStorage.setItem('pending_oauth_code', finalAuthValue);
+          console.log("App 尚未完全初始化，已將授權值暫存");
+          
+          // 發送自定義事件，供後續加載的組件監聽
+          window.dispatchEvent(new CustomEvent('oauth-code-received', { detail: finalAuthValue }));
+        }
+      } else {
+        console.warn("OAuth 回傳網址中未包含 code, codeId 或 token");
+      }
+    } catch (e) {
+      console.error("解析 OAuth URL 時發生錯誤:", e);
+    }
+  };
+
+  // --- 平台環境判斷與監聽註冊 ---
+
+  // 情況 A：手機端 (Capacitor)
+  // 使用 deviceready 確保 Capacitor 插件已加載
+  document.addEventListener('deviceready', () => {
+    // 檢查全域 Capacitor 物件是否存在
+    const Capacitor = window.Capacitor;
+    if (Capacitor && Capacitor.Plugins && Capacitor.Plugins.App) {
+      const App = Capacitor.Plugins.App;
+      
+      // 1. 監聽 App 從背景喚醒 (已在後台運行時)
+App.addListener('appUrlOpen', data => {
+  const url = new URL(data.url);
+  const token = url.searchParams.get('token');
+  if (token) {
+    console.log("收到 OAuth 回傳:", token);
+    
+    // 檢查 React App 是否已經 Ready (我們等下會在組件裡設定這個 flag)
+    if (window._isOmniFlowReady && window._handleOAuthNow) {
+      window._handleOAuthNow(token);
+    } else {
+      console.log("App 尚未初始化，暫存 Token");
+      window._pendingOAuthToken = token;
+    }
+  }
+});
+
+      // 2. 處理「冷啟動」 (App 被殺掉後透過連結開啟)
+      App.getLaunchUrl().then(ret => {
+        if (ret && ret.url) {
+          handleUrl(ret.url);
+        }
+      });
+    }
+  });
+
+  // 情況 B：電腦端 (Electron)
+  // 監聽來自 main.js (主進程) 透過 executeJavaScript 觸發的事件
+  window.addEventListener('electron-oauth-url', (e) => {
+    if (e.detail) handleUrl(e.detail);
+  });
+
+  // 將 handleUrl 暴露給全域以供調試
+  window.handleOmniFlowUrl = handleUrl;
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script>
@@ -2739,8 +2837,9 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
 
   // ★ 手機端：填入 Google Cloud Console 建立「Web 應用程式」類型憑證的 Client ID
   // redirect URI 填入上方的 MOBILE_REDIRECT_URI
-  const MOBILE_CLIENT_ID = '***REMOVED***';
-
+  const MOBILE_CLIENT_ID = 'CLIENT_ID_REMOVED';
+  const MOBILE_CLIENT_SECRET = '***REMOVED***';
+  
   const DATA_KEYS = ['transactions','categories','events','todos','notes',
     'wheelItems','theme','customTheme','navOrder','calcHistory',
     'pomoSettings','pomoHistory','bossMode','startupTab'];
@@ -2822,57 +2921,213 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
     if (!r.ok) throw new Error('download_failed'); return await r.text();
   };
 
-  /* ── 讀取登入狀態 ────────────────────────────────────── */
-  useEffect(()=>{
-    if (IS_ELECTRON) {
-      window.electronAPI.gdriveGetStatus().then(s=>{ if(s.loggedIn) setSyncAccount({ email:s.email }); }).catch(()=>{});
-    } else if (IS_CAPACITOR) {
-      const t = getMobileToken(); if (t?.email) setSyncAccount({ email:t.email });
-    }
-  },[]);
+/* ── 讀取登入狀態 + 手機端 OAuth 監聽 ── */
+useEffect(() => {
+  let isProcessing = false;
+  let handlers = [];
 
-  /* ── 手機端：監聽 OAuth 回調 appUrlOpen ──────────────── */
-  useEffect(()=>{
-    if (!IS_CAPACITOR) return;
-    const { App } = window?.Capacitor?.Plugins || {};
-    if (!App) return;
-    const handler = App.addListener('appUrlOpen', async (data) => {
-      const url = data.url || '';
-      if (!url.startsWith('com.omniflow.app://oauth')) return;
-      const urlObj = new URL(url.replace('com.omniflow.app://oauth', 'https://x.x/oauth'));
-      const code  = urlObj.searchParams.get('code');
-      const error = urlObj.searchParams.get('error');
-      if (error || !code) { setSyncStatus('error'); setSyncMsg('❌ 登入取消或失敗'); return; }
-      const storedVerifier = localStorage.getItem('gdrive_pkce_verifier');
-      if (!storedVerifier) { setSyncStatus('error'); setSyncMsg('❌ PKCE 驗證碼遺失，請重試'); return; }
-      try {
-        setSyncStatus('loading'); setSyncMsg('正在取得授權…');
-        const resp = await fetch('https://oauth2.googleapis.com/token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            code, client_id: MOBILE_CLIENT_ID,
-            redirect_uri: MOBILE_REDIRECT_URI,
-            grant_type: 'authorization_code',
-            code_verifier: storedVerifier,
-          }).toString(),
-        });
-        const tokens = await resp.json();
-        if (tokens.error) throw new Error(tokens.error_description || tokens.error);
-        tokens.expiry_date = Date.now() + tokens.expires_in * 1000;
-        const uResp = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', { headers:{ Authorization:`Bearer ${tokens.access_token}` } });
-        const uInfo = await uResp.json();
-        tokens.email = uInfo.email;
-        saveMobileToken(tokens);
-        localStorage.removeItem('gdrive_pkce_verifier');
-        setSyncAccount({ email: uInfo.email });
-        setSyncStatus('ok'); setSyncMsg(`✅ 已登入：${uInfo.email}`);
-        const { Browser } = window?.Capacitor?.Plugins || {};
-        Browser?.close?.();
-      } catch(e) { setSyncStatus('error'); setSyncMsg('❌ 授權失敗：' + e.message); }
-    });
-    return () => handler?.remove?.();
-  },[]);
+  // 【核心修改 A：向全域註冊接手函式】
+  window._isOmniFlowReady = true;
+  window._handleOAuthNow = async (token) => {
+    console.log("React：收到來自 index.html 的主動推播", token);
+    localStorage.setItem('gdrive_session_token', token);
+    localStorage.setItem('gdrive_oauth_pending', '1');
+    await fetchPendingCode(); 
+  };
+
+  /* ── 處理 OAuth code 核心邏輯 ── */
+const handleOAuthCode = async (code) => {
+    if (isProcessing) {
+      console.warn("handleOAuthCode: 正在處理中，跳過重複請求");
+      return;
+    }
+    isProcessing = true;
+    
+    const storedVerifier = localStorage.getItem('gdrive_pkce_verifier');
+    if (!storedVerifier) {
+      console.error("錯誤：PKCE 驗證碼 (verifier) 遺失");
+      setSyncStatus('error');
+      setSyncMsg('❌ 驗證遺失，請重新嘗試登入');
+      isProcessing = false;
+      return;
+    }
+
+    try {
+      setSyncStatus('loading');
+      setSyncMsg('正在換取存取權限...');
+
+      // 1. 換取 Access Token
+      const resp = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code,
+          client_id: MOBILE_CLIENT_ID,
+          client_secret: MOBILE_CLIENT_SECRET,
+          redirect_uri: MOBILE_REDIRECT_URI,
+          grant_type: 'authorization_code',
+          code_verifier: storedVerifier,
+        }).toString(),
+      });
+      
+      const tokens = await resp.json();
+      if (tokens.error) throw new Error(tokens.error_description || tokens.error);
+
+      // 2. 換取使用者資訊 (為了拿到 Email 顯示在 UI)
+      const uResp = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        headers: { Authorization: `Bearer ${tokens.access_token}` }
+      });
+      const uInfo = await uResp.json();
+      
+      if (!uInfo.email) throw new Error("無法取得 Google 帳號 Email");
+
+      // 3. 儲存與更新狀態
+      tokens.email = uInfo.email;
+      tokens.expiry_date = Date.now() + tokens.expires_in * 1000;
+      saveMobileToken(tokens);
+      
+      console.log("登入成功，更新 UI 狀態:", uInfo.email);
+      
+      // 清理中間暫存
+      localStorage.removeItem('gdrive_pkce_verifier');
+      localStorage.removeItem('gdrive_session_token');
+      localStorage.removeItem('gdrive_oauth_pending');
+
+      // ★ 關鍵：這會驅動你提供的渲染部分
+      setSyncAccount({ email: uInfo.email });
+      setSyncStatus('ok');
+      setSyncMsg(`✅ 已登入：${uInfo.email}`);
+
+      const { Browser } = window.Capacitor?.Plugins || {};
+      try { await Browser?.close(); } catch (e) {}
+    } catch (e) {
+      console.error("handleOAuthCode 流程出錯:", e);
+      setSyncStatus('error');
+      setSyncMsg('❌ 登入失敗：' + e.message);
+    } finally {
+      isProcessing = false;
+    }
+  };
+
+ /* ── 強化版：從 Worker 拉取 code ── */
+  const fetchPendingCode = async (retryCount = 0) => {
+    const sessionToken = localStorage.getItem('gdrive_session_token');
+    if (!sessionToken) {
+      console.log("fetchPendingCode: 無 sessionToken，終止");
+      return;
+    }
+
+    try {
+      const workerBase = MOBILE_REDIRECT_URI.split('/callback')[0];
+      const targetUrl = `${workerBase}/code/${sessionToken}`;
+      console.log(`正在請求 Worker (第 ${retryCount + 1} 次):`, targetUrl);
+
+      const r = await fetch(targetUrl);
+      
+      if (r.status === 200) {
+        const data = await r.json();
+        if (data.code) {
+          console.log("成功從 Worker 取得 Code:", data.code);
+          await handleOAuthCode(data.code);
+          return;
+        }
+      } 
+      
+      // 如果 Worker 還在處理中 (202) 或還沒存好 (404)，最多重試 5 次
+      if ((r.status === 202 || r.status === 404) && retryCount < 5) {
+        const delay = 1500; // 每次等 1.5 秒
+        console.log(`Worker 狀態 ${r.status}，${delay}ms 後重試...`);
+        setSyncStatus('loading');
+        setSyncMsg(`正在等待雲端授權... (${retryCount + 1}/5)`);
+        setTimeout(() => fetchPendingCode(retryCount + 1), delay);
+      } else {
+        console.error("Worker 請求失敗或超過重試次數，Status:", r.status);
+        if (retryCount >= 5) setSyncMsg('❌ 登入逾時，請重新點擊登入');
+      }
+    } catch (e) {
+      console.error('輪詢 Worker 發生異常:', e);
+    }
+  };
+  
+  /* ── 【核心修改 B：修正後的 checkExternalPending】 ── */
+  const checkExternalPending = async () => {
+    // 優先檢查 window 全域變數 (對應 index.html 1019行的暫存)
+    if (window._pendingOAuthToken) {
+      const token = window._pendingOAuthToken;
+      console.log("React：從全域變數接手 Token", token);
+      window._pendingOAuthToken = null; // 領取後清空
+      localStorage.setItem('gdrive_session_token', token);
+      localStorage.setItem('gdrive_oauth_pending', '1');
+      await fetchPendingCode();
+      return;
+    }
+
+    // 檢查 localStorage 備援
+    const externalCode = localStorage.getItem('pending_oauth_code');
+    if (externalCode) {
+      console.log("React：發現 index.html 暫存的 Code", externalCode);
+      localStorage.removeItem('pending_oauth_code');
+      await handleOAuthCode(externalCode);
+    }
+  };
+
+  /* ── 初始化監聽器 ── */
+  const initListeners = async () => {
+    const Plugins = window.Capacitor?.Plugins;
+    if (!Plugins || !Plugins.App || !Plugins.Browser) return;
+    try {
+      const h1 = await Plugins.App.addListener('appUrlOpen', async (data) => {
+        const url = data.url || '';
+        if (!url.includes('com.omniflow.app://oauth')) return;
+        const rawUrl = url.replace('com.omniflow.app://oauth', 'https://dummy.com');
+        const urlObj = new URL(rawUrl);
+        const code = urlObj.searchParams.get('code');
+        const token = urlObj.searchParams.get('token');
+        if (code) {
+          localStorage.setItem('gdrive_pending_code', code);
+          localStorage.setItem('gdrive_oauth_pending', '1');
+          await handleOAuthCode(code);
+        } else if (token) {
+          localStorage.setItem('gdrive_session_token', token);
+          localStorage.setItem('gdrive_oauth_pending', '1');
+          await fetchPendingCode();
+        }
+      });
+      handlers.push(h1);
+      
+      // ... 其餘監聽器 (h2, h3) 保持不變 ...
+    } catch (err) { console.error('監聽器掛載失敗:', err); }
+  };
+
+  const onOAuthReceived = (e) => {
+    console.log("收到來自 window 的即時 OAuth 事件", e.detail);
+    handleOAuthCode(e.detail);
+  };
+
+  // --- 執行邏輯 ---
+  if (IS_ELECTRON) {
+    window.electronAPI.gdriveGetStatus()
+      .then(s => { if (s.loggedIn) setSyncAccount({ email: s.email }); })
+      .catch(() => {});
+  } else if (IS_CAPACITOR) {
+    const t = getMobileToken();
+    if (t?.email) setSyncAccount({ email: t.email });
+
+    // 執行補位檢查
+    checkExternalPending();
+
+    window.addEventListener('oauth-code-received', onOAuthReceived);
+    initListeners();
+  }
+
+  // --- 清理函數 (真正的清理) ---
+  return () => {
+    window._isOmniFlowReady = false; // 清理狀態
+    window._handleOAuthNow = null;
+    handlers.forEach(h => { if (h && h.remove) h.remove(); });
+    window.removeEventListener('oauth-code-received', onOAuthReceived);
+  };
+}, []);
 
   /* 打包本機資料成 payload */
   const buildPayload = () => {
@@ -2923,9 +3178,9 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
     return merged;
   };
 
-  /* Google 登入 */
-  const handleGDriveLogin = async () => {
-    setSyncStatus('loading'); setSyncMsg('正在開啟 Google 登入…');
+/* Google 登入 */
+const handleGDriveLogin = async () => {
+  setSyncStatus('loading'); setSyncMsg('正在開啟 Google 登入…');
     if (IS_ELECTRON) {
       try {
         const result = await window.electronAPI.gdriveLogin();
@@ -2933,25 +3188,44 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
         setSyncStatus('ok'); setSyncMsg(`已登入：${result.email}`);
       } catch(e) { setSyncStatus('error'); setSyncMsg('登入失敗或已取消'); }
     } else if (IS_CAPACITOR) {
-      try {
-        const verifier   = genVerifier();
-        const challenge  = await genChallenge(verifier);
-        localStorage.setItem('gdrive_pkce_verifier', verifier);
-        const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-        authUrl.searchParams.set('client_id',             MOBILE_CLIENT_ID);
-        authUrl.searchParams.set('redirect_uri',          MOBILE_REDIRECT_URI);
-        authUrl.searchParams.set('response_type',         'code');
-        authUrl.searchParams.set('scope',                 'https://www.googleapis.com/auth/drive.file openid email');
-        authUrl.searchParams.set('access_type',           'offline');
-        authUrl.searchParams.set('prompt',                'consent');
-        authUrl.searchParams.set('code_challenge',        challenge);
-        authUrl.searchParams.set('code_challenge_method', 'S256');
-        const { Browser } = window?.Capacitor?.Plugins || {};
-        await Browser?.open({ url: authUrl.toString(), windowName: '_self' });
-        setSyncStatus('idle'); setSyncMsg('請在瀏覽器中完成登入…');
-      } catch(e) { setSyncStatus('error'); setSyncMsg('❌ 無法開啟登入頁面'); }
+    try {
+      // 1. 向 Worker 申請 Session Token (重要！)
+      const sessionResp = await fetch('https://omniflow-oauth.s11327050.workers.dev/session');
+      const { token: sessionToken } = await sessionResp.json();
+      
+      const verifier = genVerifier();
+      const challenge = await genChallenge(verifier);
+      
+      // 2. 儲存必要資訊
+      localStorage.setItem('gdrive_pkce_verifier', verifier);
+      localStorage.setItem('gdrive_session_token', sessionToken); // 領 Code 用的憑證
+      localStorage.setItem('gdrive_oauth_pending', '1');
+
+      const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+      authUrl.searchParams.set('client_id', MOBILE_CLIENT_ID);
+      authUrl.searchParams.set('redirect_uri', MOBILE_REDIRECT_URI);
+      authUrl.searchParams.set('response_type', 'code');
+      authUrl.searchParams.set('scope', 'https://www.googleapis.com/auth/drive.file openid email');
+      authUrl.searchParams.set('access_type', 'offline');
+      authUrl.searchParams.set('prompt', 'consent');
+      authUrl.searchParams.set('code_challenge', challenge);
+      authUrl.searchParams.set('code_challenge_method', 'S256');
+      
+      // 3. 將 Session Token 作為 state 傳入，這樣 Worker 收到回調時才知道這是誰的 Code
+      authUrl.searchParams.set('state', sessionToken);
+
+      const { Browser } = window?.Capacitor?.Plugins || {};
+      await Browser?.open({ url: authUrl.toString(), windowName: '_self' });
+      
+      setSyncStatus('idle'); 
+      setSyncMsg('請在瀏覽器中完成登入後返回 App…');
+    } catch(e) { 
+      console.error(e);
+      setSyncStatus('error'); 
+      setSyncMsg('❌ 無法開啟登入頁面'); 
     }
-  };
+  }
+};
 
   /* 登出 */
   const handleGDriveLogout = async () => {
@@ -4284,22 +4558,52 @@ function Browser(){
       }
     }
     /* Fallback：@capacitor/browser（系統瀏覽器）*/
-    const browser=await getCapacitorBrowser();
-    if(browser){
-      startLoadAnim();
-      await browser.open({ url, presentationStyle:'fullscreen' });
-      setLoadedUrl(url); setInputUrl(url); setNativeOpen(true);
-      browser.addListener('browserFinished',()=>{ setNativeOpen(false); finishLoadAnim(); });
-      browser.addListener('browserPageLoaded',()=>finishLoadAnim());
-      setHistory(prev=>{
-        const cut=prev.slice(0,histIdx+1);
-        const next=[...cut,url].slice(-50);
-        setHistIdx(next.length-1);
-        return next;
-      });
-    } else {
-      window.open(url,'_blank');
+/* Fallback：@capacitor/browser（系統瀏覽器） */
+const browser = await getCapacitorBrowser();
+
+if (browser) {
+    startLoadAnim();
+
+    // 1. 先移除所有既有的監聽器，避免重複堆疊 (重要！)
+    try {
+        await browser.removeAllListeners();
+    } catch (e) {
+        console.warn("清除監聽器失敗", e);
     }
+
+    // 2. 註冊新的監聽器
+    await browser.addListener('browserFinished', () => {
+        console.log("瀏覽器關閉");
+        setNativeOpen(false);
+        finishLoadAnim();
+    });
+
+    await browser.addListener('browserPageLoaded', () => {
+        console.log("網頁載入完成");
+        finishLoadAnim();
+    });
+
+    // 3. 最後才開啟瀏覽器
+    await browser.open({ 
+        url, 
+        presentationStyle: 'fullscreen' 
+    });
+
+    // 4. 更新狀態與歷史紀錄
+    setLoadedUrl(url); 
+    setInputUrl(url); 
+    setNativeOpen(true);
+
+    setHistory(prev => {
+        const cut = prev.slice(0, histIdx + 1);
+        const next = [...cut, url].slice(-50);
+        setHistIdx(next.length - 1);
+        return next;
+    });
+} else {
+    // 非 Capacitor 環境（如純 Web 預覽）
+    window.open(url, '_blank');
+}
   };
 
   /* ── 主導航函式 ── */
