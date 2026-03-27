@@ -1,6 +1,6 @@
 {
-  "appId": "com.omniflow.app",
-  "appName": "OmniFlow",
+  "appId": "com.omniflowlite.app",
+  "appName": "OmniFlow Lite",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {

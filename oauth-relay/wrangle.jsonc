@@ -5,5 +5,14 @@
   "workers_dev": true,
   "observability": {
     "enabled": true
-  }
+  },
+  "vars": {
+    "MOBILE_CLIENT_ID": "CLIENT_ID_REMOVED"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_CODES",
+      "id": "omniflow-oauth-codes"
+    }
+  ]
 }

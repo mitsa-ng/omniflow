@@ -1,103 +1,92 @@
 /**
- * OmniFlow OAuth Relay — Cloudflare Worker v3 (CORS 優化版)
+ * OmniFlow OAuth Relay — Cloudflare Worker v5 (Token 代換版)
+ * 功能：App 領取時，由 Worker 加上 Secret 向 Google 換取 Token 後回傳。
  */
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-
-    // 1. 定義 CORS Headers
-    // 雖然可以使用 '*'，但針對 Capacitor 建議明確處理 Origin
     const origin = request.headers.get('Origin') || '*';
     const corsHeaders = {
       'Access-Control-Allow-Origin': origin,
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-      'Access-Control-Max-Age': '86400',
     };
 
-    // 2. 處理 OPTIONS 預檢請求 (Preflight)
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { headers: corsHeaders });
-    }
+    if (request.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
-    // 輔助函式：統一回應 JSON 並帶上 CORS
     const jsonResponse = (data, status = 200) => {
       return new Response(JSON.stringify(data), {
         status,
-        headers: {
-          ...corsHeaders,
-          'Content-Type': 'application/json; charset=utf-8'
-        }
+        headers: { ...corsHeaders, 'Content-Type': 'application/json; charset=utf-8' }
       });
     };
 
-    // ── 健康檢查 ─────────────────────────────────────────
-    if (url.pathname === '/') {
-      return new Response('OmniFlow OAuth Relay v3 Online', { 
-        status: 200, 
-        headers: corsHeaders 
-      });
-    }
-
-    // ── /session：App 申請一個 session token ─────────────
+    // 1. /session：生成會話
     if (url.pathname === '/session') {
-      if (!env.OAUTH_CODES) {
-        return jsonResponse({ error: 'KV OAUTH_CODES not bound' }, 500);
-      }
       const token = crypto.randomUUID().replace(/-/g, '');
-      // 5分鐘內必須完成 Google 授權流程
       await env.OAUTH_CODES.put(`session:${token}`, 'pending', { expirationTtl: 300 });
       return jsonResponse({ token });
     }
 
-    // ── /callback：接收 Google OAuth redirect ────────────
+    // 2. /callback：接收 Google Code 並存入 KV
     if (url.pathname === '/callback') {
-      const code  = url.searchParams.get('code');
-      const state = url.searchParams.get('state') || ''; 
-      const error = url.searchParams.get('error');
+      const code = url.searchParams.get('code');
+      const state = url.searchParams.get('state');
 
-      if (error || !code) {
-        return new Response(html('❌ 登入取消', '請關閉此頁面並重試。', ''), {
-          headers: { 'Content-Type': 'text/html; charset=utf-8' }
-        });
-      }
+      if (!code || !state) return new Response('授權資料不全', { status: 400 });
 
-      // 儲存 code 到 KV，供 App 稍後領取
-      if (env.OAUTH_CODES && state) {
-        await env.OAUTH_CODES.put(`session:${state}`, code, { expirationTtl: 120 });
-      }
+      // 暫存 code，等待 App 來領取時再換 Token
+      await env.OAUTH_CODES.put(`session:${state}`, code, { expirationTtl: 120 });
 
-      // 嘗試透過 Scheme 自動喚起 App
       const appUrl = `com.omniflow.app://oauth?token=${state}`;
-      return new Response(html('✅ 授權成功', '正在為您返回 OmniFlow…', appUrl), {
+      return new Response(html('✅ 授權成功', '正在返回 OmniFlow...', appUrl), {
         headers: { 'Content-Type': 'text/html; charset=utf-8' }
       });
     }
 
-    // ── /code/:token：App 恢復前景後主動領取 code ─────────
+    // 3. /code/:token：App 領取（此處執行代換邏輯）
     if (url.pathname.startsWith('/code/')) {
-      const token = url.pathname.slice('/code/'.length);
-      if (!env.OAUTH_CODES) {
-        return jsonResponse({ error: 'KV not configured' }, 500);
-      }
+      const sessionToken = url.pathname.slice('/code/'.length);
+      const code = await env.OAUTH_CODES.get(`session:${sessionToken}`);
       
-      const value = await env.OAUTH_CODES.get(`session:${token}`);
-      
-      if (!value) {
-        return jsonResponse({ status: 'not_found' }, 404);
-      }
-      
-      if (value === 'pending') {
-        return jsonResponse({ status: 'pending' }, 202);
-      }
+      if (!code) return jsonResponse({ status: 'not_found' }, 404);
+      if (code === 'pending') return jsonResponse({ status: 'pending' }, 202);
 
-      // 領取成功，立即刪除以保安全
-      await env.OAUTH_CODES.delete(`session:${token}`);
-      return jsonResponse({ code: value });
+      // --- 核心代換邏輯 ---
+      try {
+        const clientId = "CLIENT_ID_REMOVED";
+        const clientSecret = env.MOBILE_CLIENT_SECRET; // 讀取你設定的 Secret
+        const redirectUri = `https://${url.hostname}/callback`;
+
+        const googleResp = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            code: code,
+            client_id: clientId,
+            client_secret: clientSecret,
+            redirect_uri: redirectUri,
+            grant_type: 'authorization_code',
+          }),
+        });
+
+        const tokenData = await googleResp.json();
+
+        if (googleResp.ok) {
+          // 換成功了，刪除 KV 並回傳 Token 給 App
+          await env.OAUTH_CODES.delete(`session:${sessionToken}`);
+          return jsonResponse({ status: 'success', ...tokenData });
+        } else {
+          // 換失敗了（例如 code 過期），回傳錯誤
+          return jsonResponse({ status: 'error', detail: tokenData }, 400);
+        }
+      } catch (err) {
+        return jsonResponse({ status: 'error', msg: err.message }, 500);
+      }
     }
 
-    return new Response('Not Found', { status: 404, headers: corsHeaders });
+    return new Response('Not Found', { status: 404 });
   }
 };
 
