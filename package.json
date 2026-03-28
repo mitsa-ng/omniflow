@@ -1,6 +1,7 @@
 {
   "name": "omniflow",
-  "version": "1.3.0",
+  "version": "1.5.0",
+  "author": "YourName",
   "description": "OmniFlow 模組化個人助理",
   "main": "main.js",
   "scripts": {
@@ -8,48 +9,33 @@
     "build:win": "electron-builder --win --publish never",
     "build:mac": "electron-builder --mac --publish never"
   },
-  "devDependencies": {
-    "@capacitor/android": "^6.0.0",
-    "@capacitor/assets": "^3.0.5",
-    "@capacitor/browser": "^6.0.6",
-    "@capacitor/cli": "^6.0.0",
-    "@capacitor/core": "^6.0.0",
-    "@capacitor/ios": "^6.0.0"
-  },
   "build": {
-    "appId": "com.omniflow.app",
+    "appId": "com.omniflow.app", 
     "productName": "OmniFlow",
     "directories": {
       "output": "dist-electron"
     },
+    "protocols": {
+      "name": "OmniFlow OAuth",
+      "schemes": [
+        "com.omniflow.app" 
+      ]
+    },
     "files": [
-      "www/**/*",
-      "main.js",
-      "preload.js",
-      "webview-preload.js"
+      "**/*",
+      "!android${/*}",
+      "!ios${/*}",
+      "!node_modules/capacitor-plugin-safe-area/android${/*}",
+      "!node_modules/**/build${/*}",
+      "!node_modules/**/intermediates${/*}"
     ],
     "win": {
       "icon": "resources/icon.ico",
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
-          "target": "msi",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
+      "target": ["nsis", "msi"]
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
       "shortcutName": "OmniFlow"
     },
     "mac": {
