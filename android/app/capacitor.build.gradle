@@ -16,7 +16,6 @@ dependencies {
     implementation project(':capacitor-local-notifications')
     implementation project(':capacitor-share')
     implementation project(':capacitor-plugin-safe-area')
-    implementation project(':capacitor-browser')
 
 }
 

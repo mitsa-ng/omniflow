@@ -1303,7 +1303,6 @@ const Notify = {
   },
 };
 
-
 function App(){
   const [tab,setTab]=useState('dashboard');
   const [clockHM,setClockHM]=useState('');
@@ -1708,249 +1707,220 @@ function Dashboard({setTab,bossMode}){
 }
 
 /* ══════════════════════════════════════════
-   ACCOUNTING CHART
+    ACCOUNTING CHART (已修正最新月份顯示問題)
 ══════════════════════════════════════════ */
-function AccountingChart({txns,cats}){
-  /* 可選月份：近6個月 */
-  const months=[];
-  for(let i=5;i>=0;i--){
-    const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-i);
-    months.push(d.toISOString().slice(0,7));
-  }
-  const [selMonth,setSelMonth]=useState(months[months.length-1]);
+function AccountingChart({txns, cats}){
+  const months = [];
+  const now = new Date();
+  
+  // 使用 getFullYear() 與 getMonth() 取得的是「使用者本地時間」
+  const currY = now.getFullYear();
+  const currM = now.getMonth(); 
 
-  const getCat=id=>cats.find(c=>c.id===id)||{name:'其他',icon:'📦'};
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(currY, currM - i, 1);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    // 手動組合字串 "YYYY-MM"，避開 ISOString 的 UTC 偏移問題
+    months.push(`${y}-${m}`);
+  }
+
+  // 預設選擇數組最後一個（保證是本地時間的本月）
+  const [selMonth, setSelMonth] = useState(months[months.length - 1]);
+
+  const getCat = id => cats.find(c => c.id === id) || {name: '其他', icon: '📦'};
 
   /* ── 選月資料 ── */
-  const mTxns=txns.filter(t=>t.date.startsWith(selMonth));
-  const mExpense=mTxns.filter(t=>t.type==='expense');
-  const mIncome=mTxns.filter(t=>t.type==='income');
-  const totalExp=mExpense.reduce((s,t)=>s+t.amount,0);
-  const totalInc=mIncome.reduce((s,t)=>s+t.amount,0);
+  const mTxns = txns.filter(t => t.date.startsWith(selMonth));
+  const mExpense = mTxns.filter(t => t.type === 'expense');
+  const mIncome = mTxns.filter(t => t.type === 'income');
+  const totalExp = mExpense.reduce((s, t) => s + t.amount, 0);
+  const totalInc = mIncome.reduce((s, t) => s + t.amount, 0);
 
   /* ── 圓餅圖資料（支出分類）── */
-  const expByCat={};
-  mExpense.forEach(t=>{expByCat[t.categoryId]=(expByCat[t.categoryId]||0)+t.amount;});
-  const pieSlices=Object.entries(expByCat)
-    .map(([id,amt])=>({id,amt,cat:getCat(id)}))
-    .sort((a,b)=>b.amt-a.amt)
-    .slice(0,8);
-  const PIE_COLORS=['#c8f264','#64b5f6','#f48fb1','#ffb74d','#81c784','#e57373','#ba68c8','#4dd0e1'];
+  const expByCat = {};
+  mExpense.forEach(t => { expByCat[t.categoryId] = (expByCat[t.categoryId] || 0) + t.amount; });
+  const pieSlices = Object.entries(expByCat)
+    .map(([id, amt]) => ({id, amt, cat: getCat(id)}))
+    .sort((a, b) => b.amt - a.amt)
+    .slice(0, 8);
+  const PIE_COLORS = ['#c8f264', '#64b5f6', '#f48fb1', '#ffb74d', '#81c784', '#e57373', '#ba68c8', '#4dd0e1'];
 
-  /* SVG 圓餅 */
-  const renderPie=()=>{
-    if(pieSlices.length===0) return h('div',{className:'chart-no-data'},'本月無支出紀錄');
-    const cx=100,cy=100,r=80,gap=0.02;
-    let angle=-Math.PI/2;
-    const paths=pieSlices.map((s,i)=>{
-      const ratio=totalExp>0?s.amt/totalExp:0;
-      const sweep=ratio*2*Math.PI-gap;
-      const x1=cx+r*Math.cos(angle+gap/2);
-      const y1=cy+r*Math.sin(angle+gap/2);
-      const x2=cx+r*Math.cos(angle+sweep+gap/2);
-      const y2=cy+r*Math.sin(angle+sweep+gap/2);
-      const large=sweep>Math.PI?1:0;
-      const d=`M${cx},${cy} L${x1},${y1} A${r},${r},0,${large},1,${x2},${y2} Z`;
-      const mid=angle+sweep/2+gap/2;
-      angle+=ratio*2*Math.PI;
-      return h('g',{key:s.id},
-        h('path',{d,fill:PIE_COLORS[i%PIE_COLORS.length],opacity:0.9}),
-        ratio>0.07&&h('text',{
-          x:cx+(r*0.65)*Math.cos(mid),y:cy+(r*0.65)*Math.sin(mid),
-          textAnchor:'middle',dominantBaseline:'central',
-          style:{fontSize:'11px',fontWeight:'700',fill:'rgba(0,0,0,0.75)',fontFamily:'Syne,sans-serif'}
-        },`${Math.round(ratio*100)}%`)
+  /* SVG 圓餅渲染 */
+  const renderPie = () => {
+    if (pieSlices.length === 0) return h('div', {className: 'chart-no-data'}, '本月無支出紀錄');
+    const cx = 100, cy = 100, r = 80, gap = 0.02;
+    let angle = -Math.PI / 2;
+    const paths = pieSlices.map((s, i) => {
+      const ratio = totalExp > 0 ? s.amt / totalExp : 0;
+      const sweep = ratio * 2 * Math.PI - gap;
+      const x1 = cx + r * Math.cos(angle + gap / 2);
+      const y1 = cy + r * Math.sin(angle + gap / 2);
+      const x2 = cx + r * Math.cos(angle + sweep + gap / 2);
+      const y2 = cy + r * Math.sin(angle + sweep + gap / 2);
+      const large = sweep > Math.PI ? 1 : 0;
+      const d = `M${cx},${cy} L${x1},${y1} A${r},${r},0,${large},1,${x2},${y2} Z`;
+      const mid = angle + sweep / 2 + gap / 2;
+      angle += ratio * 2 * Math.PI;
+      return h('g', {key: s.id},
+        h('path', {d, fill: PIE_COLORS[i % PIE_COLORS.length], opacity: 0.9}),
+        ratio > 0.07 && h('text', {
+          x: cx + (r * 0.65) * Math.cos(mid), y: cy + (r * 0.65) * Math.sin(mid),
+          textAnchor: 'middle', dominantBaseline: 'central',
+          style: {fontSize: '11px', fontWeight: '700', fill: 'rgba(0,0,0,0.75)', fontFamily: 'Syne,sans-serif'}
+        }, `${Math.round(ratio * 100)}%`)
       );
     });
-    return h('div',null,
-      h('div',{style:{display:'flex',justifyContent:'center'}},
-        h('svg',{viewBox:'0 0 200 200',style:{width:'180px',height:'180px'}},
+    return h('div', null,
+      h('div', {style: {display: 'flex', justifyContent: 'center'}},
+        h('svg', {viewBox: '0 0 200 200', style: {width: '180px', height: '180px'}},
           ...paths,
-          h('circle',{cx,cy,r:32,fill:'var(--surface)'}),
-          h('text',{x:cx,y:cy-8,textAnchor:'middle',style:{fontSize:'11px',fill:'var(--text3)',fontFamily:'DM Mono,monospace'}},'支出'),
-          h('text',{x:cx,y:cy+10,textAnchor:'middle',style:{fontSize:'13px',fontWeight:'700',fill:'var(--danger)',fontFamily:'DM Mono,monospace'}},
-            `$${totalExp>=10000?(totalExp/1000).toFixed(1)+'k':totalExp.toLocaleString()}`
+          h('circle', {cx, cy, r: 32, fill: 'var(--surface)'}),
+          h('text', {x: cx, y: cy - 8, textAnchor: 'middle', style: {fontSize: '11px', fill: 'var(--text3)', fontFamily: 'DM Mono,monospace'}}, '支出'),
+          h('text', {x: cx, y: cy + 10, textAnchor: 'middle', style: {fontSize: '13px', fontWeight: '700', fill: 'var(--danger)', fontFamily: 'DM Mono,monospace'}},
+            `$${totalExp >= 10000 ? (totalExp / 1000).toFixed(1) + 'k' : totalExp.toLocaleString()}`
           )
         )
       ),
-      h('div',{className:'chart-legend'},
-        pieSlices.map((s,i)=>h('div',{key:s.id,className:'chart-legend-item'},
-          h('div',{className:'chart-legend-dot',style:{background:PIE_COLORS[i%PIE_COLORS.length]}}),
-          h('span',null,s.cat.icon,' ',s.cat.name),
-          h('span',{className:'chart-legend-pct'},`$${s.amt.toLocaleString()}`)
+      h('div', {className: 'chart-legend'},
+        pieSlices.map((s, i) => h('div', {key: s.id, className: 'chart-legend-item'},
+          h('div', {className: 'chart-legend-dot', style: {background: PIE_COLORS[i % PIE_COLORS.length]}}),
+          h('span', null, s.cat.icon, ' ', s.cat.name),
+          h('span', {className: 'chart-legend-pct'}, `$${s.amt.toLocaleString()}`)
         ))
       )
     );
   };
 
-  /* ── 近6個月收支長條圖 ── */
-  const renderBar6=()=>{
-    const data=months.map(m=>{
-      const mt=txns.filter(t=>t.date.startsWith(m));
+  /* ── 近 6 個月收支長條圖 ── */
+  const renderBar6 = () => {
+    const data = months.map(m => {
+      const mt = txns.filter(t => t.date.startsWith(m));
       return {
-        m:m.slice(5),
-        inc:mt.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0),
-        exp:mt.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0),
+        m: m.slice(5),
+        inc: mt.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0),
+        exp: mt.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0),
       };
     });
-    const maxVal=Math.max(...data.map(d=>Math.max(d.inc,d.exp)),1);
-    const W=280,H=120,padL=8,padB=20,barW=28,gap=12;
-    const groupW=barW*2+4;
-    const totalW=data.length*(groupW+gap);
-    const startX=(W-totalW)/2;
-    const scaleY=v=>(H-padB)*(1-v/maxVal);
-    return h('svg',{viewBox:`0 0 ${W} ${H+padB}`,style:{width:'100%',maxWidth:'320px',display:'block',margin:'0 auto'}},
-      /* Grid lines */
-      [0.25,0.5,0.75,1].map(t=>h('line',{key:t,
-        x1:0,y1:scaleY(maxVal*t),x2:W,y2:scaleY(maxVal*t),
-        stroke:'var(--border)',strokeWidth:0.5,opacity:0.6
+    const maxVal = Math.max(...data.map(d => Math.max(d.inc, d.exp)), 1);
+    const W = 280, H = 120, padB = 20, barW = 28, gap = 12;
+    const groupW = barW * 2 + 4;
+    const totalW = data.length * (groupW + gap);
+    const startX = (W - totalW) / 2;
+    const scaleY = v => (H - padB) * (1 - v / maxVal);
+    return h('svg', {viewBox: `0 0 ${W} ${H + padB}`, style: {width: '100%', maxWidth: '320px', display: 'block', margin: '0 auto'}},
+      [0.25, 0.5, 0.75, 1].map(t => h('line', {
+        key: t, x1: 0, y1: scaleY(maxVal * t), x2: W, y2: scaleY(maxVal * t),
+        stroke: 'var(--border)', strokeWidth: 0.5, opacity: 0.6
       })),
-      /* Bars */
-      data.map((d,i)=>{
-        const gx=startX+i*(groupW+gap);
-        const incH=(H-padB)*d.inc/maxVal;
-        const expH=(H-padB)*d.exp/maxVal;
-        return h('g',{key:d.m},
-          /* income bar */
-          incH>0&&h('rect',{x:gx,y:H-padB-incH,width:barW,height:incH,rx:3,fill:'var(--accent)',opacity:0.8}),
-          /* expense bar */
-          expH>0&&h('rect',{x:gx+barW+4,y:H-padB-expH,width:barW,height:expH,rx:3,fill:'var(--danger)',opacity:0.7}),
-          /* month label */
-          h('text',{x:gx+groupW/2,y:H+padB-2,textAnchor:'middle',
-            style:{fontSize:'10px',fill:'var(--text3)',fontFamily:'DM Mono,monospace'}}
-          ,d.m)
+      data.map((d, i) => {
+        const gx = startX + i * (groupW + gap);
+        const incH = (H - padB) * d.inc / maxVal;
+        const expH = (H - padB) * d.exp / maxVal;
+        return h('g', {key: d.m},
+          incH > 0 && h('rect', {x: gx, y: H - padB - incH, width: barW, height: incH, rx: 3, fill: 'var(--accent)', opacity: 0.8}),
+          expH > 0 && h('rect', {x: gx + barW + 4, y: H - padB - expH, width: barW, height: expH, rx: 3, fill: 'var(--danger)', opacity: 0.7}),
+          h('text', {x: gx + groupW / 2, y: H + padB - 2, textAnchor: 'middle', style: {fontSize: '10px', fill: 'var(--text3)', fontFamily: 'DM Mono,monospace'}}, d.m)
         );
       }),
     );
   };
 
   /* ── 本月日支出折線圖 ── */
-  const renderDailyLine=()=>{
-    const [year,mon]=selMonth.split('-').map(Number);
-    const daysInMonth=new Date(year,mon,0).getDate();
-    const dailyExp=Array.from({length:daysInMonth},(_,i)=>{
-      const day=String(i+1).padStart(2,'0');
-      const dateStr=`${selMonth}-${day}`;
-      return mExpense.filter(t=>t.date===dateStr).reduce((s,t)=>s+t.amount,0);
+  const renderDailyLine = () => {
+    const [year, mon] = selMonth.split('-').map(Number);
+    const daysInMonth = new Date(year, mon, 0).getDate();
+    const dailyExp = Array.from({length: daysInMonth}, (_, i) => {
+      const day = String(i + 1).padStart(2, '0');
+      const dateStr = `${selMonth}-${day}`;
+      return mExpense.filter(t => t.date === dateStr).reduce((s, t) => s + t.amount, 0);
     });
-    const maxDay=Math.max(...dailyExp,1);
-    if(dailyExp.every(v=>v===0)) return h('div',{className:'chart-no-data'},'本月無日支出資料');
-    const W=300,H=80,padL=4,padR=4,padB=16;
-    const pts=dailyExp.map((v,i)=>{
-      const x=padL+i*(W-padL-padR)/(daysInMonth-1||1);
-      const y=H*(1-v/maxDay);
+    const maxDay = Math.max(...dailyExp, 1);
+    if (dailyExp.every(v => v === 0)) return h('div', {className: 'chart-no-data'}, '本月無日支出資料');
+    const W = 300, H = 80, padL = 4, padR = 4, padB = 16;
+    const pts = dailyExp.map((v, i) => {
+      const x = padL + i * (W - padL - padR) / (daysInMonth - 1 || 1);
+      const y = H * (1 - v / maxDay);
       return `${x},${y}`;
     }).join(' ');
-    /* 填色 polygon */
-    const fillPts=`${padL},${H} ${pts} ${W-padR},${H}`;
-    return h('svg',{viewBox:`0 0 ${W} ${H+padB}`,style:{width:'100%',maxWidth:'320px',display:'block',margin:'0 auto'}},
-      /* Fill area */
-      h('polygon',{points:fillPts,fill:'var(--accent)',opacity:0.12}),
-      /* Line */
-      h('polyline',{points:pts,fill:'none',stroke:'var(--accent)',strokeWidth:2,strokeLinejoin:'round',strokeLinecap:'round'}),
-      /* Dots on high points */
-      dailyExp.map((v,i)=>{
-        if(v===0) return null;
-        const x=padL+i*(W-padL-padR)/(daysInMonth-1||1);
-        const y=H*(1-v/maxDay);
-        return h('circle',{key:i,cx:x,cy:y,r:v===maxDay?4:2,fill:'var(--accent)'});
+    const fillPts = `${padL},${H} ${pts} ${W - padR},${H}`;
+    return h('svg', {viewBox: `0 0 ${W} ${H + padB}`, style: {width: '100%', maxWidth: '320px', display: 'block', margin: '0 auto'}},
+      h('polygon', {points: fillPts, fill: 'var(--accent)', opacity: 0.12}),
+      h('polyline', {points: pts, fill: 'none', stroke: 'var(--accent)', strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round'}),
+      dailyExp.map((v, i) => {
+        if (v === 0) return null;
+        const x = padL + i * (W - padL - padR) / (daysInMonth - 1 || 1);
+        const y = H * (1 - v / maxDay);
+        return h('circle', {key: i, cx: x, cy: y, r: v === maxDay ? 4 : 2, fill: 'var(--accent)'});
       }),
-      /* X-axis labels: 1, 10, 20, last */
-      [0,9,19,daysInMonth-1].filter((v,i,a)=>a.indexOf(v)===i).map(i=>{
-        const x=padL+i*(W-padL-padR)/(daysInMonth-1||1);
-        return h('text',{key:i,x,y:H+padB-2,textAnchor:'middle',
-          style:{fontSize:'9px',fill:'var(--text3)',fontFamily:'DM Mono,monospace'}},i+1);
+      [0, 9, 19, daysInMonth - 1].filter((v, i, a) => a.indexOf(v) === i).map(i => {
+        const x = padL + i * (W - padL - padR) / (daysInMonth - 1 || 1);
+        return h('text', {key: i, x, y: H + padB - 2, textAnchor: 'middle', style: {fontSize: '9px', fill: 'var(--text3)', fontFamily: 'DM Mono,monospace'}}, i + 1);
       })
     );
   };
 
   /* ── 分類支出橫條排行 ── */
-  const renderCatRank=()=>{
-    if(pieSlices.length===0) return null;
-    return h('div',null,
-      pieSlices.map((s,i)=>h('div',{key:s.id,className:'chart-bar-row'},
-        h('div',{style:{fontSize:'14px',width:'22px',textAlign:'center',flexShrink:0,fontFamily:'-apple-system,BlinkMacSystemFont,Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif'}},s.cat.icon),
-        h('div',{className:'chart-bar-track'},
-          h('div',{className:'chart-bar-fill',style:{
-            width:`${totalExp>0?Math.round(s.amt/totalExp*100):0}%`,
-            background:PIE_COLORS[i%PIE_COLORS.length],
+  const renderCatRank = () => {
+    if (pieSlices.length === 0) return null;
+    return h('div', null,
+      pieSlices.map((s, i) => h('div', {key: s.id, className: 'chart-bar-row'},
+        h('div', {style: {fontSize: '14px', width: '22px', textAlign: 'center', flexShrink: 0, fontFamily: 'sans-serif'}}, s.cat.icon),
+        h('div', {className: 'chart-bar-track'},
+          h('div', {className: 'chart-bar-fill', style: {
+            width: `${totalExp > 0 ? Math.round(s.amt / totalExp * 100) : 0}%`,
+            background: PIE_COLORS[i % PIE_COLORS.length],
           }})
         ),
-        h('div',{className:'chart-bar-val'},`$${s.amt.toLocaleString()}`)
+        h('div', {className: 'chart-bar-val'}, `$${s.amt.toLocaleString()}`)
       ))
     );
   };
 
-  return h('div',null,
-    /* 月份切換 */
-    h('div',{className:'chart-month-tabs'},
-      months.map(m=>h('button',{
-        key:m,
-        className:`chart-month-btn ${selMonth===m?'active':''}`,
-        onClick:()=>setSelMonth(m)
-      },m.slice(5)+' 月'))
+  return h('div', null,
+    /* 月份切換標籤 */
+    h('div', {className: 'chart-month-tabs'},
+      months.map(m => h('button', {
+        key: m,
+        className: `chart-month-btn ${selMonth === m ? 'active' : ''}`,
+        onClick: () => setSelMonth(m)
+      }, m.slice(5) + ' 月'))
     ),
 
-    /* 本月摘要 */
-    h('div',{style:{display:'flex',gap:'10px',marginBottom:'16px'}},
-      h('div',{style:{flex:1,background:'var(--surface)',border:'1px solid var(--border)',borderRadius:'12px',padding:'12px',textAlign:'center'}},
-        h('div',{style:{fontSize:'18px',fontWeight:'800',color:'var(--accent)',fontFamily:'DM Mono,monospace'}},`$${totalInc.toLocaleString()}`),
-        h('div',{style:{fontSize:'11px',color:'var(--text3)',marginTop:'3px'}},'收入')
+    /* 本月摘要卡片 */
+    h('div', {style: {display: 'flex', gap: '10px', marginBottom: '16px'}},
+      ['收入', '支出', '餘額'].map((lbl, idx) => {
+        const val = [totalInc, totalExp, totalInc - totalExp][idx];
+        const color = idx === 1 ? 'var(--danger)' : 'var(--accent)';
+        return h('div', {key: lbl, style: {flex: 1, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', padding: '12px', textAlign: 'center'}},
+          h('div', {style: {fontSize: '18px', fontWeight: '800', color: idx === 2 && val < 0 ? 'var(--danger)' : color, fontFamily: 'DM Mono,monospace'}}, 
+            `${idx === 2 && val >= 0 ? '+' : ''}$${val.toLocaleString()}`),
+          h('div', {style: {fontSize: '11px', color: 'var(--text3)', marginTop: '3px'}}, lbl)
+        );
+      })
+    ),
+
+    /* 各圖表區塊 */
+    h('div', {className: 'chart-section'}, h('div', {className: 'chart-title'}, '支出分類'), h('div', {className: 'chart-wrap'}, renderPie())),
+    pieSlices.length > 0 && h('div', {className: 'chart-section'}, h('div', {className: 'chart-title'}, '分類排行'), h('div', {className: 'chart-wrap'}, renderCatRank())),
+    h('div', {className: 'chart-section'}, h('div', {className: 'chart-title'}, '每日支出'), h('div', {className: 'chart-wrap'}, renderDailyLine())),
+    h('div', {className: 'chart-section'}, 
+      h('div', {className: 'chart-title'}, '近 6 個月收支'),
+      h('svg', {width: '100%', height: '20px', style: {marginBottom: '8px'}},
+        h('g', null,
+          h('rect', {x: 4, y: 4, width: 10, height: 10, rx: 2, fill: 'var(--accent)', opacity: 0.8}),
+          h('text', {x: 17, y: 13, style: {fontSize: '10px', fill: 'var(--text2)', fontFamily: 'DM Mono,monospace'}}, '收入'),
+          h('rect', {x: 54, y: 4, width: 10, height: 10, rx: 2, fill: 'var(--danger)', opacity: 0.7}),
+          h('text', {x: 67, y: 13, style: {fontSize: '10px', fill: 'var(--text2)', fontFamily: 'DM Mono,monospace'}}, '支出')
+        )
       ),
-      h('div',{style:{flex:1,background:'var(--surface)',border:'1px solid var(--border)',borderRadius:'12px',padding:'12px',textAlign:'center'}},
-        h('div',{style:{fontSize:'18px',fontWeight:'800',color:'var(--danger)',fontFamily:'DM Mono,monospace'}},`$${totalExp.toLocaleString()}`),
-        h('div',{style:{fontSize:'11px',color:'var(--text3)',marginTop:'3px'}},'支出')
-      ),
-      h('div',{style:{
-        flex:1,background:'var(--surface)',border:'1px solid var(--border)',borderRadius:'12px',padding:'12px',textAlign:'center',
-      }},
-        h('div',{style:{
-          fontSize:'18px',fontWeight:'800',fontFamily:'DM Mono,monospace',
-          color:totalInc-totalExp>=0?'var(--accent)':'var(--danger)'
-        }},`${totalInc-totalExp>=0?'+':''}$${(totalInc-totalExp).toLocaleString()}`),
-        h('div',{style:{fontSize:'11px',color:'var(--text3)',marginTop:'3px'}},'餘額')
-      )
-    ),
-
-    /* 支出分類圓餅圖 */
-    h('div',{className:'chart-section'},
-      h('div',{className:'chart-title'},'支出分類'),
-      h('div',{className:'chart-wrap'},renderPie())
-    ),
-
-    /* 分類橫條排行 */
-    pieSlices.length>0&&h('div',{className:'chart-section'},
-      h('div',{className:'chart-title'},'分類排行'),
-      h('div',{className:'chart-wrap'},renderCatRank())
-    ),
-
-    /* 日支出折線圖 */
-    h('div',{className:'chart-section'},
-      h('div',{className:'chart-title'},'每日支出'),
-      h('div',{className:'chart-wrap'},renderDailyLine())
-    ),
-
-/* 近 4 個月收支長條圖 */
-h('div', { className: 'chart-section' },
-  h('div', { className: 'chart-title' }, '近 4 個月收支'),
-  
-  /* Legend - 使用 SVG 包裹以便正確渲染圖形標籤 */
-  h('svg', { width: '100%', height: '20px', style: { marginBottom: '8px' } },
-    h('g', null,
-      h('rect', { x: 4, y: 4, width: 10, height: 10, rx: 2, fill: 'var(--accent)', opacity: 0.8 }),
-      h('text', { x: 17, y: 13, style: { fontSize: '10px', fill: 'var(--text2)', fontFamily: 'DM Mono,monospace' } }, '收入'),
-      h('rect', { x: 54, y: 4, width: 10, height: 10, rx: 2, fill: 'var(--danger)', opacity: 0.7 }),
-      h('text', { x: 67, y: 13, style: { fontSize: '10px', fill: 'var(--text2)', fontFamily: 'DM Mono,monospace' } }, '支出')
+      h('div', {className: 'chart-wrap'}, renderBar6())
     )
-  ),
-
-  h('div', { className: 'chart-wrap' }, renderBar6())
-)
   );
 }
 
 /* ══════════════════════════════════════════
-   ACCOUNTING
+    ACCOUNTING
 ══════════════════════════════════════════ */
 function Accounting(){
   const [txns,setTxns]=useState(()=>DB.get('transactions',[]));
@@ -2369,7 +2339,6 @@ function Todo(){
 /* ══════════════════════════════════════════
     NOTE組件外定義工具函數
 ══════════════════════════════════════════ */
-
 // 1. 根據背景色計算對比文字顏色
 const getContrastColor = (hex) => {
   if (!hex || hex === 'transparent') return 'var(--text)';
