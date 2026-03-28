@@ -79,8 +79,8 @@ ipcMain.handle('get-startup-tab', () => {
 // ★ 請到 Google Cloud Console 填入你自己的 Client ID / Secret
 // 建立方式見下方部署指南
 const GOOGLE_CLIENT_ID     = process.env.GOOGLE_CLIENT_ID     || 'CLIENT_ID_REMOVED';
-const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || 'CLIENT_SECRET_REMOVED';
-const GOOGLE_REDIRECT_URI  = 'https://omniflow-oauth.s11327050.workers.dev/callback';
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || 'REMOVED_SECRET';
+const GOOGLE_REDIRECT_URI  = 'http://localhost:42813';
 const DRIVE_FOLDER_NAME    = 'OmniFlow Backup';
 const BACKUP_FILENAME      = 'omniflow-sync.json';
 
@@ -218,31 +218,63 @@ ipcMain.handle('gdrive-get-access-token', async () => {
 });
 
 /* ── IPC: Google OAuth 登入 ──────────────────────────────── */
+
+// 單例 OAuth server，避免重複 listen 造成 EADDRINUSE
+let _oauthServer = null;
+let _oauthResolve = null;
+let _oauthReject  = null;
+let _oauthTimeout = null;
+
+function closeOAuthServer() {
+  if (_oauthTimeout) { clearTimeout(_oauthTimeout); _oauthTimeout = null; }
+  if (_oauthServer) {
+    try { _oauthServer.closeAllConnections?.(); _oauthServer.close(); } catch(e) {}
+    _oauthServer = null;
+  }
+  _oauthResolve = null;
+  _oauthReject  = null;
+}
+
 ipcMain.handle('gdrive-login', async () => {
   return new Promise((resolve, reject) => {
     const http = require('http');
 
-    // 建立本地伺服器監聽 Google 的回調 (Callback)
-    const server = http.createServer(async (req, res) => {
-      const url = new URL(req.url, `http://localhost:42813`);
-      const code = url.searchParams.get('code');
+    // 若 server 已存在（上次流程未完成），先關掉再重開
+    if (_oauthServer) {
+      console.log('[OAuth] 已有殘留 server，先關閉再重開');
+      if (_oauthReject) _oauthReject(new Error('superseded'));
+      closeOAuthServer();
+    }
+
+    _oauthResolve = resolve;
+    _oauthReject  = reject;
+
+    // 5 分鐘超時自動清理
+    _oauthTimeout = setTimeout(() => {
+      console.warn('[OAuth] 超時，自動關閉 server');
+      if (_oauthReject) _oauthReject(new Error('login_timeout'));
+      closeOAuthServer();
+    }, 5 * 60 * 1000);
+
+    _oauthServer = http.createServer(async (req, res) => {
+      const url   = new URL(req.url, `http://localhost:42813`);
+      const code  = url.searchParams.get('code');
       const error = url.searchParams.get('error');
 
-      // 設定回傳給使用者的網頁內容
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
 
       if (error) {
         res.end('<html><body style="text-align:center;padding-top:50px;"><h2>❌ 登入取消或發生錯誤</h2><p>你可以關閉此視窗並回到 App。</p></body></html>');
-        server.close();
-        return reject(new Error('login_cancelled'));
+        const cb = _oauthReject;
+        closeOAuthServer();
+        return cb?.(new Error('login_cancelled'));
       }
 
       if (code) {
-        // 先回傳成功頁面給瀏覽器
         res.end('<html><body style="text-align:center;padding-top:50px;"><h2>✅ 登入成功！</h2><p>現在你可以關閉此瀏覽器視窗，並回到 OmniFlow App。</p></body></html>');
-        server.close();
+        const cb = _oauthResolve;
+        closeOAuthServer();
 
-        // 開始交換 Token 邏輯
         try {
           const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
             method: 'POST',
@@ -255,27 +287,26 @@ ipcMain.handle('gdrive-login', async () => {
               grant_type:    'authorization_code',
             }).toString(),
           });
-          
+
           const tokens = await tokenResp.json();
           if (tokens.error) return reject(new Error(tokens.error));
 
           tokens.expiry_date = Date.now() + tokens.expires_in * 1000;
           saveGDriveToken(tokens);
 
-          // 取得使用者 email
           const userResp = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
             headers: { Authorization: `Bearer ${tokens.access_token}` },
           });
           const userInfo = await userResp.json();
-          resolve({ email: userInfo.email });
-        } catch(e) { 
-          reject(e); 
+          cb?.({ email: userInfo.email });
+        } catch(e) {
+          reject(e);
         }
       }
     });
 
     // 啟動 Server 並開啟外部瀏覽器
-    server.listen(42813, () => {
+    _oauthServer.listen(42813, () => {
       const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
       authUrl.searchParams.set('client_id',     GOOGLE_CLIENT_ID);
       authUrl.searchParams.set('redirect_uri',  GOOGLE_REDIRECT_URI);
@@ -283,14 +314,14 @@ ipcMain.handle('gdrive-login', async () => {
       authUrl.searchParams.set('scope',         'https://www.googleapis.com/auth/drive.file openid email');
       authUrl.searchParams.set('access_type',   'offline');
       authUrl.searchParams.set('prompt',        'consent');
-
-      // 核心修改：不再使用 BrowserWindow，而是開啟外部瀏覽器
       shell.openExternal(authUrl.toString());
     });
 
-    server.on('error', (e) => {
-      console.error('Local server error:', e);
-      reject(e);
+    _oauthServer.on('error', (e) => {
+      console.error('[OAuth] Server error:', e);
+      const cb = _oauthReject;
+      closeOAuthServer();
+      cb?.(e);
     });
   });
 });

@@ -39,7 +39,7 @@ export default {
       // 暫存 code，等待 App 來領取時再換 Token
       await env.OAUTH_CODES.put(`session:${state}`, code, { expirationTtl: 120 });
 
-      const appUrl = `com.omniflow.app://oauth?token=${state}`;
+      const appUrl = `com.omniflowlite.app://oauth?token=${state}`;
       return new Response(html('✅ 授權成功', '正在返回 OmniFlow...', appUrl), {
         headers: { 'Content-Type': 'text/html; charset=utf-8' }
       });
