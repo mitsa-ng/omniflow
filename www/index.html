@@ -999,6 +999,80 @@ select.form-input option{background:var(--surface2);}
 .sync-merge-col-title{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:8px;}
 .sync-merge-col-val{font-size:20px;font-weight:800;color:var(--accent);font-family:'DM Mono',monospace;}
 .sync-merge-col-lbl{font-size:10px;color:var(--text3);margin-top:2px;}
+
+/* ══════════════════════════════════════════
+   CALENDAR
+══════════════════════════════════════════ */
+.cal-page{display:flex;flex-direction:column;gap:0;}
+.cal-view-tabs{display:flex;gap:6px;margin-bottom:14px;}
+.cal-view-btn{padding:7px 18px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text2);font-family:'Syne',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;}
+.cal-view-btn.active{background:rgba(var(--accent-rgb),.12);border-color:var(--accent);color:var(--accent);}
+
+/* ── 月曆 ── */
+.cal-month-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.cal-month-label{font-size:15px;font-weight:800;color:var(--text);}
+.cal-nav-btns{display:flex;gap:6px;}
+.cal-nav-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.cal-nav-btn:hover{border-color:var(--accent);color:var(--accent);}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:12px;}
+.cal-dow{text-align:center;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);padding:4px 0;}
+.cal-cell{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;padding:5px 2px 3px;border-radius:8px;cursor:pointer;transition:background .12s;min-width:0;}
+.cal-cell:hover{background:var(--surface2);}
+.cal-cell.other-month .cal-cell-num{color:var(--text3);}
+.cal-cell.selected{background:rgba(var(--accent-rgb),.08);}
+.cal-cell.today .cal-cell-num{background:var(--accent);color:var(--accent-fg);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-weight:800;}
+.cal-cell-num{font-size:12px;font-weight:600;color:var(--text);line-height:1.4;}
+.cal-cell-dots{display:flex;gap:2px;margin-top:2px;flex-wrap:wrap;justify-content:center;max-width:32px;}
+.cal-cell-dot{width:4px;height:4px;border-radius:50%;flex-shrink:0;}
+
+/* ── 日檢視 ── */
+.cal-day-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.cal-day-label{font-size:14px;font-weight:800;}
+.cal-day-timeline{position:relative;display:flex;flex-direction:column;}
+.cal-hour-row{display:flex;align-items:flex-start;gap:0;min-height:48px;position:relative;}
+.cal-hour-label{width:44px;font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);padding-top:0;flex-shrink:0;text-align:right;padding-right:8px;line-height:1;margin-top:-6px;}
+.cal-hour-track{flex:1;border-top:1px solid var(--border);position:relative;min-height:48px;}
+.cal-hour-track.half-line::after{content:'';position:absolute;top:50%;left:0;right:0;border-top:1px dashed rgba(var(--text3-rgb,90,94,115),.3);}
+.cal-day-event-block{position:absolute;left:4px;right:4px;border-radius:6px;padding:3px 6px;font-size:11px;font-weight:600;overflow:hidden;cursor:pointer;transition:opacity .15s;z-index:2;}
+.cal-day-event-block:hover{opacity:.85;}
+.cal-now-line{position:absolute;left:0;right:0;height:2px;z-index:3;pointer-events:none;}
+.cal-now-dot{position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;}
+
+/* ── 議程 ── */
+.cal-agenda-group{margin-bottom:16px;}
+.cal-agenda-date{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text2);margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.cal-agenda-date-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:12px;font-weight:800;background:rgba(var(--accent-rgb),.1);color:var(--accent);}
+.cal-agenda-date-num.today{background:var(--accent);color:var(--accent-fg);}
+.cal-agenda-item{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;margin-bottom:6px;cursor:pointer;transition:border-color .15s;}
+.cal-agenda-item:hover{border-color:rgba(var(--accent-rgb),.4);}
+.cal-agenda-bar{width:3px;border-radius:3px;align-self:stretch;flex-shrink:0;min-height:32px;}
+.cal-agenda-info{flex:1;min-width:0;}
+.cal-agenda-title{font-size:14px;font-weight:600;color:var(--text);}
+.cal-agenda-meta{font-size:11px;color:var(--text2);font-family:'DM Mono',monospace;margin-top:2px;}
+.cal-agenda-tags{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap;}
+.cal-cat-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:5px;letter-spacing:.3px;}
+.cal-repeat-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:5px;background:rgba(var(--accent-rgb),.1);color:var(--accent);}
+
+/* ── Event modal ── */
+.cal-repeat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.cal-repeat-btn{padding:8px 4px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:'Syne',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;text-align:center;}
+.cal-repeat-btn.selected{background:rgba(var(--accent-rgb),.12);border-color:var(--accent);color:var(--accent);}
+.cal-alarm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px;}
+.cal-alarm-btn{padding:8px 4px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:'Syne',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;text-align:center;}
+.cal-alarm-btn.selected{background:rgba(var(--accent-rgb),.12);border-color:var(--accent);color:var(--accent);}
+.cal-cat-grid{display:flex;flex-wrap:wrap;gap:6px;}
+.cal-cat-btn{padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:'Syne',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;}
+.cal-cat-btn.selected{border-color:var(--accent);background:rgba(var(--accent-rgb),.1);color:var(--accent);}
+.cal-color-row{display:flex;gap:7px;flex-wrap:wrap;}
+.cal-color-dot{width:24px;height:24px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .15s;flex-shrink:0;}
+.cal-color-dot.selected{border-color:var(--text);transform:scale(1.15);}
+.cal-allday-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:14px;}
+.cal-toggle{width:44px;height:24px;border-radius:20px;border:none;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;}
+.cal-toggle.on{background:var(--accent);}
+.cal-toggle.off{background:var(--border);}
+.cal-toggle::after{content:'';position:absolute;top:3px;width:18px;height:18px;border-radius:50%;background:white;transition:left .2s;}
+.cal-toggle.on::after{left:23px;}
+.cal-toggle.off::after{left:3px;}
 </style>
 <script>
 (function() {
@@ -1197,8 +1271,9 @@ const ALL_MODULES=[
   {id:'clock',label:'時鐘',icon:'clock'},
   {id:'browser',label:'瀏覽器',icon:'browser'},
   {id:'settings',label:'設定',icon:'gear'},
+  {id:'calendar',label:'行事曆',icon:'cal2'},
 ];
-const DEFAULT_NAV_ORDER=['dashboard','accounting','schedule','todo','notes','wheel','calc','clock','browser','settings'];
+const DEFAULT_NAV_ORDER=['dashboard','accounting','schedule','calendar','todo','notes','wheel','calc','clock','browser','settings'];
 
 /* ── SVG Icons ── */
 const SVG_PATHS={
@@ -1216,6 +1291,15 @@ const SVG_PATHS={
   calc:[{tag:'rect',x:'4',y:'2',width:'16',height:'20',rx:'2'},{tag:'line',x1:'8',y1:'6',x2:'16',y2:'6'},{tag:'line',x1:'8',y1:'10',x2:'10',y2:'10'},{tag:'line',x1:'14',y1:'10',x2:'16',y2:'10'},{tag:'line',x1:'8',y1:'14',x2:'10',y2:'14'},{tag:'line',x1:'14',y1:'14',x2:'16',y2:'14'},{tag:'line',x1:'8',y1:'18',x2:'10',y2:'18'},{tag:'line',x1:'14',y1:'18',x2:'16',y2:'18'}],
   clock:[{tag:'circle',cx:'12',cy:'12',r:'10'},{tag:'polyline',points:'12 6 12 12 16 14'}],
   browser:[{tag:'rect',x:'2',y:'3',width:'20',height:'18',rx:'2'},{tag:'line',x1:'2',y1:'9',x2:'22',y2:'9'},{tag:'circle',cx:'6',cy:'6',r:'1',fill:'currentColor',stroke:'none'},{tag:'circle',cx:'10',cy:'6',r:'1',fill:'currentColor',stroke:'none'}],
+  cal2:[
+  {tag:'rect',x:'3',y:'4',width:'18',height:'18',rx:'2'},
+  {tag:'line',x1:'16',y1:'2',x2:'16',y2:'6'},
+  {tag:'line',x1:'8',y1:'2',x2:'8',y2:'6'},
+  {tag:'line',x1:'3',y1:'10',x2:'21',y2:'10'},
+  {tag:'circle',cx:'8',cy:'15',r:'1',fill:'currentColor',stroke:'none'},
+  {tag:'circle',cx:'12',cy:'15',r:'1',fill:'currentColor',stroke:'none'},
+  {tag:'circle',cx:'16',cy:'15',r:'1',fill:'currentColor',stroke:'none'},
+],
 };
 const Ic=({d,size=20,color})=>h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:color||'currentColor',strokeWidth:'2',strokeLinecap:'round',strokeLinejoin:'round',style:{width:size,height:size,flexShrink:0}},
   ...(Array.isArray(d)?d:[d]).map((p,i)=>h(p.tag,{key:i,...p}))
@@ -1505,7 +1589,7 @@ function App(){
   const mobileMain=nonSettings.slice(0,4);
   const moreItems=nonSettings.slice(4);
   const settingsMod=ALL_MODULES.find(m=>m.id==='settings');
-  const MOD_EMOJI={dashboard:'🏠',accounting:'💳',schedule:'📅',todo:'✅',notes:'📝',wheel:'🎯',calc:'🔢',clock:'🕐',browser:'🌐',settings:'⚙️'};
+  const MOD_EMOJI={dashboard:'🏠',calendar:'📅',accounting:'💳',schedule:'📅',todo:'✅',notes:'📝',wheel:'🎯',calc:'🔢',clock:'🕐',browser:'🌐',settings:'⚙️'};
 
   const goTo=id=>{setTab(id);setShowMore(false);};
 
@@ -1550,6 +1634,7 @@ function App(){
           pomoHistory,setPomoHistory,
           pomoTickRef,pomoStateRef,
         }),
+        tab==='calendar' && h(Calendar),
         tab==='browser'    && h(Browser),
         tab==='settings'   && h(Settings,{theme,changeTheme,customTheme,updateCustomTheme,navOrder,updateNavOrder,bossMode,toggleBossMode}),
       )
@@ -4990,6 +5075,551 @@ function Pomodoro({
         onClick:()=>{setHistory([]);DB.set('pomoHistory',[]);}
       },'清除紀錄')
     )
+  );
+}
+
+/* ══════════════════════════════════════════
+   CALENDAR
+══════════════════════════════════════════ */
+
+const CAL_COLORS = ['#c8f264','#64b5f6','#f48fb1','#ffb74d','#81c784','#ba68c8','#e57373','#4dd0e1'];
+const CAL_CATS = [
+  {id:'personal', label:'個人', emoji:'👤'},
+  {id:'work',     label:'工作', emoji:'💼'},
+  {id:'family',   label:'家庭', emoji:'🏠'},
+  {id:'health',   label:'健康', emoji:'💪'},
+  {id:'finance',  label:'財務', emoji:'💰'},
+  {id:'other',    label:'其他', emoji:'📌'},
+];
+const CAL_REPEAT_OPTS = [
+  {id:'none',    label:'不重複'},
+  {id:'daily',   label:'每天'},
+  {id:'weekly',  label:'每週'},
+  {id:'monthly', label:'每月'},
+  {id:'yearly',  label:'每年'},
+];
+const CAL_ALARM_OPTS = [
+  {id:0,   label:'不提醒'},
+  {id:10,  label:'10 分前'},
+  {id:15,  label:'15 分前'},
+  {id:30,  label:'30 分前'},
+  {id:60,  label:'1 小時前'},
+  {id:1440,label:'1 天前'},
+];
+
+/* ── helpers ── */
+function calDaysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+function calFirstDow(y, m)    { return new Date(y, m, 1).getDay(); }
+function calDateISO(y, m, d)  { return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+function calTodayISO()        { const n=new Date(); return calDateISO(n.getFullYear(),n.getMonth(),n.getDate()); }
+function calFmtTime(hhmm)     { if(!hhmm) return ''; const [h,m]=hhmm.split(':'); const hh=parseInt(h); return `${hh>12?hh-12:hh||12}:${m} ${hh>=12?'下午':'上午'}`; }
+
+/* determine if an event (with possible repeat) falls on a given ISO date */
+function calEventOnDate(ev, iso) {
+  if (!ev.repeat || ev.repeat === 'none') return ev.date === iso;
+  if (iso < ev.date) return false;
+  const [ey, em, ed] = ev.date.split('-').map(Number);
+  const [ty, tm, td] = iso.split('-').map(Number);
+  if (ev.repeat === 'daily') return true;
+  if (ev.repeat === 'weekly') {
+    const base = new Date(ey, em-1, ed);
+    const tgt  = new Date(ty, tm-1, td);
+    return (tgt - base) % (7*86400000) === 0;
+  }
+  if (ev.repeat === 'monthly') return ed === td;
+  if (ev.repeat === 'yearly')  return em === tm && ed === td;
+  return false;
+}
+
+/* ── CalEventModal ── */
+function CalEventModal({ initial, onSave, onDelete, onClose }) {
+  const isEdit = !!initial?.id;
+  const [title, setTitle]     = useState(initial?.title || '');
+  const [date, setDate]       = useState(initial?.date  || calTodayISO());
+  const [allDay, setAllDay]   = useState(initial?.allDay ?? true);
+  const [startT, setStartT]   = useState(initial?.startTime || '09:00');
+  const [endT, setEndT]       = useState(initial?.endTime   || '10:00');
+  const [location, setLoc]    = useState(initial?.location  || '');
+  const [note, setNote]       = useState(initial?.note      || '');
+  const [color, setColor]     = useState(initial?.color     || CAL_COLORS[0]);
+  const [cat, setCat]         = useState(initial?.category  || 'personal');
+  const [repeat, setRepeat]   = useState(initial?.repeat    || 'none');
+  const [alarm, setAlarm]     = useState(initial?.alarmMinutes ?? 15);
+
+  const save = () => {
+    if (!title.trim()) return;
+    const ev = {
+      id: initial?.id || nanoid(),
+      title: title.trim(),
+      date, allDay, color, category: cat, repeat,
+      alarmMinutes: alarm,
+      location: location.trim(),
+      note: note.trim(),
+      createdAt: initial?.createdAt || Date.now(),
+    };
+    if (!allDay) { ev.startTime = startT; ev.endTime = endT; }
+    onSave(ev);
+  };
+
+  return h('div', { className: 'modal-overlay', onClick: e => { if(e.target===e.currentTarget) onClose(); } },
+    h('div', { className: 'modal' },
+      h('div', { className: 'modal-title' }, isEdit ? '編輯事件' : '新增事件'),
+
+      /* 標題 */
+      h('div', { className: 'form-group' },
+        h('label', { className: 'form-label' }, '標題'),
+        h('input', { className: 'form-input', placeholder: '事件名稱...', value: title, onChange: e => setTitle(e.target.value) })
+      ),
+
+      /* 日期 */
+      h('div', { className: 'form-group' },
+        h('label', { className: 'form-label' }, '日期'),
+        h('input', { type: 'date', className: 'form-input', value: date, onChange: e => setDate(e.target.value) })
+      ),
+
+      /* 全天 toggle */
+      h('div', { className: 'cal-allday-row' },
+        h('span', { style: { fontSize: '13px', fontWeight: 600 } }, '全天事件'),
+        h('button', {
+          className: `cal-toggle ${allDay ? 'on' : 'off'}`,
+          onClick: () => setAllDay(v => !v)
+        })
+      ),
+
+      /* 時間（非全天才顯示）*/
+      !allDay && h('div', { className: 'form-row' },
+        h('div', { className: 'form-group' },
+          h('label', { className: 'form-label' }, '開始'),
+          h('input', { type: 'time', className: 'form-input', value: startT, onChange: e => setStartT(e.target.value) })
+        ),
+        h('div', { className: 'form-group' },
+          h('label', { className: 'form-label' }, '結束'),
+          h('input', { type: 'time', className: 'form-input', value: endT, onChange: e => setEndT(e.target.value) })
+        )
+      ),
+
+      /* 地點 */
+      h('div', { className: 'form-group' },
+        h('label', { className: 'form-label' }, '地點（選填）'),
+        h('input', { className: 'form-input', placeholder: '地點或連結...', value: location, onChange: e => setLoc(e.target.value) })
+      ),
+
+      /* 分類 */
+      h('div', { className: 'form-group' },
+        h('label', { className: 'form-label' }, '分類'),
+        h('div', { className: 'cal-cat-grid' },
+          CAL_CATS.map(c => h('button', {
+            key: c.id,
+            className: `cal-cat-btn ${cat === c.id ? 'selected' : ''}`,
+            onClick: () => setCat(c.id)
+          }, `${c.emoji} ${c.label}`))
+        )
+      ),
+
+      /* 顏色 */
+      h('div', { className: 'form-group' },
+        h('label', { className: 'form-label' }, '顏色'),
+        h('div', { className: 'cal-color-row' },
+          CAL_COLORS.map(c => h('div', {
+            key: c,
+            className: `cal-color-dot ${color === c ? 'selected' : ''}`,
+            style: { background: c },
+            onClick: () => setColor(c)
+          }))
+        )
+      ),
+
+      /* 重複 */
+      h('div', { className: 'form-group' },
+        h('label', { className: 'form-label' }, '重複'),
+        h('div', { className: 'cal-repeat-grid' },
+          CAL_REPEAT_OPTS.map(r => h('button', {
+            key: r.id,
+            className: `cal-repeat-btn ${repeat === r.id ? 'selected' : ''}`,
+            onClick: () => setRepeat(r.id)
+          }, r.label))
+        )
+      ),
+
+      /* 提醒 */
+      h('div', { className: 'form-group' },
+        h('label', { className: 'form-label' }, '提醒'),
+        h('div', { className: 'cal-alarm-grid' },
+          CAL_ALARM_OPTS.map(a => h('button', {
+            key: a.id,
+            className: `cal-alarm-btn ${alarm === a.id ? 'selected' : ''}`,
+            onClick: () => setAlarm(a.id)
+          }, a.label))
+        )
+      ),
+
+      /* 備註 */
+      h('div', { className: 'form-group' },
+        h('label', { className: 'form-label' }, '備註（選填）'),
+        h('textarea', { className: 'form-input', placeholder: '備註...', value: note, rows: 2, style: { minHeight: '60px' }, onChange: e => setNote(e.target.value) })
+      ),
+
+      h('button', { className: 'btn-primary', onClick: save }, isEdit ? '儲存變更' : '新增事件'),
+      isEdit && h('button', {
+        className: 'btn-cancel',
+        style: { color: 'var(--danger)', borderColor: 'rgba(255,107,107,0.3)', marginTop: '6px' },
+        onClick: () => onDelete(initial.id)
+      }, '刪除事件'),
+      h('button', { className: 'btn-cancel', onClick: onClose }, '取消')
+    )
+  );
+}
+
+/* ── CalMonthView ── */
+function CalMonthView({ year, month, events, selectedDate, onSelectDate, onNavigate }) {
+  const today = calTodayISO();
+  const firstDow = calFirstDow(year, month);
+  const daysInMonth = calDaysInMonth(year, month);
+  const prevDays = calDaysInMonth(year, month - 1);
+  const MONTH_NAMES = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+
+  /* build 6×7 grid cells */
+  const cells = [];
+  for (let i = 0; i < firstDow; i++) {
+    const d = prevDays - firstDow + 1 + i;
+    const m = month - 1 < 0 ? 11 : month - 1;
+    const y = month - 1 < 0 ? year - 1 : year;
+    cells.push({ iso: calDateISO(y, m, d), day: d, other: true });
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push({ iso: calDateISO(year, month, d), day: d, other: false });
+  }
+  const remaining = 42 - cells.length;
+  for (let d = 1; d <= remaining; d++) {
+    const m = month + 1 > 11 ? 0 : month + 1;
+    const y = month + 1 > 11 ? year + 1 : year;
+    cells.push({ iso: calDateISO(y, m, d), day: d, other: true });
+  }
+
+  /* dots per cell: unique colors of events on that day, max 3 */
+  const dotsFor = iso => {
+    const evs = events.filter(e => calEventOnDate(e, iso));
+    const colors = [...new Set(evs.map(e => e.color))].slice(0, 3);
+    return colors;
+  };
+
+  return h('div', null,
+    h('div', { className: 'cal-month-nav' },
+      h('div', { className: 'cal-month-label' }, `${year} 年 ${MONTH_NAMES[month]}`),
+      h('div', { className: 'cal-nav-btns' },
+        h('button', { className: 'cal-nav-btn', onClick: () => onNavigate(-1) }, '‹'),
+        h('button', { className: 'cal-nav-btn', onClick: () => onNavigate(1)  }, '›')
+      )
+    ),
+    h('div', { className: 'cal-grid' },
+      ['日','一','二','三','四','五','六'].map(d => h('div', { key: d, className: 'cal-dow' }, d)),
+      cells.map(cell =>
+        h('div', {
+          key: cell.iso,
+          className: `cal-cell${cell.other ? ' other-month' : ''}${cell.iso === today ? ' today' : ''}${cell.iso === selectedDate ? ' selected' : ''}`,
+          onClick: () => onSelectDate(cell.iso)
+        },
+          h('div', { className: 'cal-cell-num' }, cell.day),
+          dotsFor(cell.iso).length > 0 && h('div', { className: 'cal-cell-dots' },
+            dotsFor(cell.iso).map((c, i) => h('div', { key: i, className: 'cal-cell-dot', style: { background: c } }))
+          )
+        )
+      )
+    )
+  );
+}
+
+/* ── CalDayView ── */
+function CalDayView({ dateISO, events, onNavigate, onClickEvent }) {
+  const todayISO = calTodayISO();
+  const dayEvents = events.filter(e => calEventOnDate(e, dateISO));
+  const timedEvents = dayEvents.filter(e => !e.allDay && e.startTime);
+  const allDayEvents = dayEvents.filter(e => e.allDay);
+
+  const [y, m, d] = dateISO.split('-').map(Number);
+  const dow = new Date(y, m-1, d).getDay();
+  const DOW_LABEL = ['日','一','二','三','四','五','六'];
+
+  /* current time line */
+  const now = new Date();
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  const showNow = dateISO === todayISO;
+
+  /* Convert HH:MM → minutes from midnight */
+  const toMins = hhmm => { const [h,m] = hhmm.split(':').map(Number); return h*60+m; };
+  /* px offset: each hour = 48px */
+  const minsToPx = mins => mins * 48 / 60;
+
+  const hours = Array.from({ length: 24 }, (_, i) => i);
+
+  return h('div', null,
+    h('div', { className: 'cal-day-nav' },
+      h('button', { className: 'cal-nav-btn', onClick: () => onNavigate(-1) }, '‹'),
+      h('div', { className: 'cal-day-label' },
+        `${m}/${d} 週${DOW_LABEL[dow]}${dateISO === todayISO ? '（今天）' : ''}`
+      ),
+      h('button', { className: 'cal-nav-btn', onClick: () => onNavigate(1) }, '›')
+    ),
+
+    /* all-day events */
+    allDayEvents.length > 0 && h('div', { style: { marginBottom: '10px' } },
+      allDayEvents.map(ev =>
+        h('div', {
+          key: ev.id,
+          className: 'cal-agenda-item',
+          style: { marginBottom: '5px' },
+          onClick: () => onClickEvent(ev)
+        },
+          h('div', { className: 'cal-agenda-bar', style: { background: ev.color } }),
+          h('div', { className: 'cal-agenda-info' },
+            h('div', { className: 'cal-agenda-title' }, ev.title),
+            h('div', { className: 'cal-agenda-meta' }, '全天')
+          )
+        )
+      )
+    ),
+
+    /* timeline */
+    h('div', { className: 'cal-day-timeline', style: { position: 'relative' } },
+      /* now line */
+      showNow && h('div', {
+        className: 'cal-now-line',
+        style: {
+          top: `${minsToPx(nowMins)}px`,
+          background: 'var(--danger)',
+          position: 'absolute', left: '44px', right: 0, height: '2px', zIndex: 3
+        }
+      },
+        h('div', {
+          style: { position: 'absolute', left: '-5px', top: '-4px', width: '10px', height: '10px', borderRadius: '50%', background: 'var(--danger)' }
+        })
+      ),
+
+      hours.map(h24 =>
+        h('div', { key: h24, className: 'cal-hour-row' },
+          h('div', { className: 'cal-hour-label' },
+            h24 === 0 ? '' : `${h24 > 12 ? h24-12 : h24}${h24 >= 12 ? 'pm' : 'am'}`
+          ),
+          h('div', { className: 'cal-hour-track cal-hour-track' + (h24 < 23 ? ' half-line' : '') },
+            /* render events that start in this hour */
+            timedEvents
+              .filter(ev => {
+                const sm = toMins(ev.startTime);
+                return Math.floor(sm / 60) === h24;
+              })
+              .map(ev => {
+                const sm = toMins(ev.startTime);
+                const em = toMins(ev.endTime || ev.startTime) || sm + 60;
+                const top = (sm % 60) * 48 / 60;
+                const height = Math.max(24, (em - sm) * 48 / 60);
+                return h('div', {
+                  key: ev.id,
+                  className: 'cal-day-event-block',
+                  style: {
+                    top: `${top}px`,
+                    height: `${height}px`,
+                    background: ev.color,
+                    color: isDark(ev.color) ? '#fff' : '#0e0f11',
+                    opacity: 0.9
+                  },
+                  onClick: () => onClickEvent(ev)
+                },
+                  ev.title,
+                  h('div', { style: { fontSize: '9px', opacity: .8, marginTop: '1px' } }, `${ev.startTime}–${ev.endTime || ''}`)
+                );
+              })
+          )
+        )
+      )
+    )
+  );
+}
+
+/* ── CalAgendaView ── */
+function CalAgendaView({ events, onClickEvent, onAdd }) {
+  const todayISO = calTodayISO();
+  /* Show next 60 days with events */
+  const base = new Date();
+  const days = Array.from({ length: 60 }, (_, i) => {
+    const d = new Date(base);
+    d.setDate(base.getDate() + i);
+    return calDateISO(d.getFullYear(), d.getMonth(), d.getDate());
+  });
+  const daysWithEvents = days.map(iso => ({
+    iso,
+    evs: events.filter(e => calEventOnDate(e, iso)).sort((a, b) => {
+      if (a.allDay && !b.allDay) return -1;
+      if (!a.allDay && b.allDay) return 1;
+      return (a.startTime || '00:00').localeCompare(b.startTime || '00:00');
+    })
+  })).filter(x => x.evs.length > 0);
+
+  if (daysWithEvents.length === 0) {
+    return h('div', { style: { textAlign: 'center', padding: '40px 20px', color: 'var(--text3)' } },
+      h('div', { style: { fontSize: '36px', marginBottom: '12px' } }, '📅'),
+      h('div', { style: { fontSize: '14px', marginBottom: '16px' } }, '接下來 60 天沒有事件'),
+      h('button', { className: 'btn-primary', onClick: onAdd }, '+ 新增事件')
+    );
+  }
+
+  const MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  const DOW = ['日','一','二','三','四','五','六'];
+
+  return h('div', null,
+    daysWithEvents.map(({ iso, evs }) => {
+      const [y, m, d] = iso.split('-').map(Number);
+      const dow = new Date(y, m-1, d).getDay();
+      const isToday = iso === todayISO;
+      return h('div', { key: iso, className: 'cal-agenda-group' },
+        h('div', { className: 'cal-agenda-date' },
+          h('span', { className: `cal-agenda-date-num${isToday ? ' today' : ''}` }, d),
+          `${MONTHS[m-1]} 週${DOW[dow]}${isToday ? ' · 今天' : ''}`
+        ),
+        evs.map(ev => {
+          const catInfo = CAL_CATS.find(c => c.id === ev.category) || CAL_CATS[0];
+          const repeatInfo = CAL_REPEAT_OPTS.find(r => r.id === ev.repeat);
+          return h('div', { key: ev.id, className: 'cal-agenda-item', onClick: () => onClickEvent(ev) },
+            h('div', { className: 'cal-agenda-bar', style: { background: ev.color } }),
+            h('div', { className: 'cal-agenda-info' },
+              h('div', { className: 'cal-agenda-title' }, ev.title),
+              h('div', { className: 'cal-agenda-meta' },
+                ev.allDay ? '全天' : `${ev.startTime}${ev.endTime ? ' – ' + ev.endTime : ''}`,
+                ev.location ? ` · ${ev.location}` : ''
+              ),
+              h('div', { className: 'cal-agenda-tags' },
+                h('span', {
+                  className: 'cal-cat-badge',
+                  style: { background: ev.color + '22', color: ev.color }
+                }, `${catInfo.emoji} ${catInfo.label}`),
+                ev.repeat && ev.repeat !== 'none' && h('span', { className: 'cal-repeat-badge' },
+                  `🔁 ${repeatInfo?.label || ev.repeat}`
+                ),
+                ev.alarmMinutes > 0 && h('span', { className: 'cal-repeat-badge', style: { background: 'rgba(255,107,107,0.1)', color: 'var(--danger)' } },
+                  `🔔 ${CAL_ALARM_OPTS.find(a => a.id === ev.alarmMinutes)?.label || ev.alarmMinutes + '分前'}`
+                )
+              )
+            )
+          );
+        })
+      );
+    })
+  );
+}
+
+/* ══ Main Calendar component ══ */
+function Calendar() {
+  const [events, setEvents] = useState(() => DB.get('calendarEvents', []));
+  const [view, setView] = useState('month');
+  const today = new Date();
+  const [year, setYear] = useState(today.getFullYear());
+  const [month, setMonth] = useState(today.getMonth());
+  const [selectedDate, setSelectedDate] = useState(calTodayISO());
+  const [modal, setModal] = useState(null); // null | 'add' | {ev}
+
+  const saveEvents = evs => { setEvents(evs); DB.set('calendarEvents', evs); };
+
+  const handleSave = ev => {
+    const evs = events.filter(e => e.id !== ev.id);
+    saveEvents([...evs, ev]);
+    /* reschedule alarms via Notify if mobile */
+    if (ev.alarmMinutes > 0 && ev.startTime && !ev.allDay) {
+      const [ey, em, ed] = ev.date.split('-').map(Number);
+      const [sh, smin] = ev.startTime.split(':').map(Number);
+      const at = new Date(ey, em-1, ed, sh, smin - ev.alarmMinutes, 0);
+      if (at > new Date()) {
+        Notify.scheduleAt(`🗓 ${ev.title}`, `${ev.alarmMinutes} 分鐘後開始`, at, parseInt(ev.id, 36) % 99000 + 3000);
+      }
+    }
+    setModal(null);
+  };
+
+  const handleDelete = id => {
+    saveEvents(events.filter(e => e.id !== id));
+    setModal(null);
+  };
+
+  /* month navigation */
+  const navigateMonth = dir => {
+    let m = month + dir, y = year;
+    if (m < 0)  { m = 11; y--; }
+    if (m > 11) { m = 0;  y++; }
+    setMonth(m); setYear(y);
+  };
+
+  /* day navigation */
+  const navigateDay = dir => {
+    const [y, m, d] = selectedDate.split('-').map(Number);
+    const dt = new Date(y, m-1, d);
+    dt.setDate(dt.getDate() + dir);
+    const iso = calDateISO(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    setSelectedDate(iso);
+    setYear(dt.getFullYear());
+    setMonth(dt.getMonth());
+  };
+
+  /* click month cell → switch to day view */
+  const handleSelectDate = iso => {
+    setSelectedDate(iso);
+    setView('day');
+  };
+
+  return h('div', { className: 'cal-page' },
+    /* ── header ── */
+    h('div', { className: 'page-header' },
+      h('div', { className: 'section-title' }, '行事曆'),
+      h('button', {
+        className: 'fab',
+        style: { position: 'relative', bottom: 'auto', right: 'auto', width: '36px', height: '36px', fontSize: '20px' },
+        onClick: () => setModal('add')
+      }, '+')
+    ),
+
+    /* ── view tabs ── */
+    h('div', { className: 'cal-view-tabs' },
+      [['month','月'],['day','日'],['agenda','行程']].map(([id, label]) =>
+        h('button', {
+          key: id,
+          className: `cal-view-btn ${view === id ? 'active' : ''}`,
+          onClick: () => setView(id)
+        }, label)
+      )
+    ),
+
+    /* ── views ── */
+    view === 'month' && h(CalMonthView, {
+      year, month, events, selectedDate,
+      onSelectDate: handleSelectDate,
+      onNavigate: navigateMonth
+    }),
+
+    view === 'day' && h(CalDayView, {
+      dateISO: selectedDate,
+      events,
+      onNavigate: navigateDay,
+      onClickEvent: ev => setModal(ev)
+    }),
+
+    view === 'agenda' && h(CalAgendaView, {
+      events,
+      onClickEvent: ev => setModal(ev),
+      onAdd: () => setModal('add')
+    }),
+
+    /* ── FAB (mobile only) ── */
+    h('button', {
+      className: 'fab',
+      onClick: () => setModal('add')
+    }, '+'),
+
+    /* ── Modal ── */
+    modal && h(CalEventModal, {
+      initial: modal === 'add' ? { date: selectedDate } : modal,
+      onSave: handleSave,
+      onDelete: handleDelete,
+      onClose: () => setModal(null)
+    }),
+
+    h('div', { className: 'spacer' })
   );
 }
 
