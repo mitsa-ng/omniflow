@@ -1,6 +1,6 @@
 {
   "name": "omniflow",
-  "version": "1.5.0",
+  "version": "1.5.5",
   "author": "YourName",
   "description": "OmniFlow 模組化個人助理",
   "main": "main.js",
