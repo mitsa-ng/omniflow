@@ -496,6 +496,43 @@ textarea.form-input{resize:vertical;min-height:100px;line-height:1.6;}
 .note-search-clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;padding:2px 6px;}
 .note-search-clear:hover{color:var(--text);}
 .note-highlight{background:rgba(var(--accent-rgb),0.25);border-radius:2px;padding:0 1px;}
+/* ── Notes iOS 升級 ── */
+.note-mode-tabs { display:flex; gap:4px; background:var(--bg2); border-radius:10px; padding:3px; }
+.note-mode-tab { flex:1; padding:5px 10px; border:none; border-radius:8px; background:transparent; color:var(--text2); font-size:12px; cursor:pointer; transition:all .15s; }
+.note-mode-tab.active { background:var(--bg); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+
+/* 格式工具列 */
+.note-toolbar { display:flex; flex-wrap:wrap; gap:2px; padding:6px 8px; background:var(--bg2); border-bottom:1px solid var(--border); }
+.note-tb-btn { padding:4px 7px; border:none; border-radius:5px; background:transparent; color:var(--text); font-size:13px; cursor:pointer; transition:background .1s; }
+.note-tb-btn:hover { background:var(--border); }
+.note-tb-btn.active { background:var(--accent,#007AFF); color:#fff; }
+.note-tb-sep { width:1px; background:var(--border); margin:2px 4px; }
+.note-tb-color-btn { width:20px; height:20px; border-radius:50%; border:2px solid transparent; cursor:pointer; transition:border-color .15s; }
+.note-tb-color-btn.active, .note-tb-color-btn:hover { border-color:var(--text); }
+.note-tb-color-row { display:flex; align-items:center; gap:4px; padding:0 4px; }
+
+/* 塗鴉畫布 */
+.drawing-canvas-wrap { position:relative; flex:1; overflow:hidden; touch-action:none; background:var(--bg); }
+.drawing-canvas { display:block; width:100%; height:100%; cursor:crosshair; touch-action:none; }
+.drawing-toolbar { display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--bg2); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.draw-tool-btn { padding:5px 10px; border:none; border-radius:6px; background:transparent; color:var(--text); font-size:13px; cursor:pointer; }
+.draw-tool-btn.active { background:var(--accent,#007AFF); color:#fff; }
+.draw-size-btn { width:28px; height:28px; border:1.5px solid var(--border); border-radius:50%; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.draw-size-btn.active { border-color:var(--accent,#007AFF); }
+.draw-dot { border-radius:50%; background:var(--text); display:inline-block; }
+
+/* 預覽 - 互動 Todo */
+.preview-todo { display:flex; align-items:center; gap:8px; padding:2px 0; }
+.preview-todo input[type=checkbox] { width:16px; height:16px; cursor:pointer; accent-color:var(--accent,#007AFF); flex-shrink:0; }
+.preview-todo span.done { text-decoration:line-through; color:var(--text2); }
+.todo-progress { height:3px; border-radius:2px; background:var(--border); margin-bottom:12px; overflow:hidden; }
+.todo-progress-bar { height:100%; background:var(--accent,#34C759); border-radius:2px; transition:width .3s; }
+
+/* 卡片塗鴉縮圖 */
+.note-card-drawing { width:100%; height:60px; object-fit:cover; border-radius:6px; margin-top:6px; opacity:.8; }
+.note-todo-bar { height:3px; border-radius:2px; background:rgba(0,0,0,.1); margin-top:6px; overflow:hidden; }
+.note-todo-bar-fill { height:100%; background:#34C759; border-radius:2px; }
+
 /* ── 課表衝突 ── */
 .sched-conflict-banner{
   display:flex;align-items:flex-start;gap:10px;padding:10px 14px;
@@ -986,7 +1023,6 @@ select.form-input option{background:var(--surface2);}
 .sync-merge-col-val{font-size:20px;font-weight:800;color:var(--accent);font-family:'DM Mono',monospace;}
 .sync-merge-col-lbl{font-size:10px;color:var(--text3);margin-top:2px;}
 </style>
-<!-- 放在 </head> 之前，其他 <meta> 之後 -->
 <script>
 (function() {
   // 判斷是否在 Capacitor 環境（Android/iOS）
@@ -2536,125 +2572,317 @@ const cleanMd = (raw) => {
     .trim();
 };
 
+/* ── 新增：計算 body 裡 Todo 的完成比例 ── */
+const getTodoProgress = (body) => {
+  if (!body) return null;
+  const total = (body.match(/^- \[[ x]\] /gim) || []).length;
+  if (total === 0) return null;
+  const done = (body.match(/^- \[x\] /gim) || []).length;
+  return { total, done, pct: Math.round(done / total * 100) };
+};
+
+/* ── 新增：在 body 裡切換特定 Todo 的狀態 ── */
+const toggleTodoInBody = (body, idx) => {
+  let count = -1;
+  return body.replace(/^(- \[)([x ])(\] .*)$/gim, (match, pre, state, rest) => {
+    count++;
+    if (count !== idx) return match;
+    return pre + (state === 'x' ? ' ' : 'x') + rest;
+  });
+};
+
 /* ══════════════════════════════════════════
     NOTES 組件
 ══════════════════════════════════════════ */
-function Notes(){
-  const [notes,setNotes]=useState(()=>DB.get('notes',[]));
-  const [editing,setEditing]=useState(null);
-  const [form,setForm]=useState({title:'',body:'',color:'#ffffff'});
-  const [search,setSearch]=useState('');
-  const [previewMode,setPreviewMode]=useState(false);
-  const textareaRef=useRef(null);
+function Notes() {
+  const [notes, setNotes] = useState(() => DB.get('notes', []));
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({ title: '', body: '', color: '#ffffff', drawing: null });
+  const [search, setSearch] = useState('');
+  // 'edit' | 'draw' | 'preview'
+  const [mode, setMode] = useState('edit');
 
-  const ff=(k,v)=>setForm(p=>({...p,[k]:v}));
-  const openNew=()=>{setForm({title:'',body:'',color:'#ffffff'});setEditing('new');setPreviewMode(false);};
-  const openEdit=n=>{setForm({title:n.title,body:n.body,color:n.color});setEditing(n);setPreviewMode(false);};
-  
-  const save=()=>{
-    if(!form.title.trim()&&!form.body.trim()) return;
+  const textareaRef = useRef(null);
+  const canvasRef = useRef(null);
+
+  // 畫布狀態
+  const drawingRef = useRef({ isDrawing: false, lastX: 0, lastY: 0 });
+  const [drawColor, setDrawColor] = useState('#1a1a1a');
+  const [drawSize, setDrawSize] = useState(3);
+  const [drawTool, setDrawTool] = useState('pen'); // 'pen' | 'eraser'
+
+  const ff = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+  const openNew = () => {
+    setForm({ title: '', body: '', color: '#ffffff', drawing: null });
+    setEditing('new');
+    setMode('edit');
+  };
+
+  const openEdit = n => {
+    setForm({ title: n.title, body: n.body, color: n.color, drawing: n.drawing || null });
+    setEditing(n);
+    setMode('preview');
+  };
+
+  const save = () => {
+    if (!form.title.trim() && !form.body.trim() && !form.drawing) return;
     let u;
-    if(editing==='new'){u=[{...form,id:nanoid(),createdAt:Date.now(),updatedAt:Date.now()},...notes];}
-    else{u=notes.map(n=>n.id===editing.id?{...n,...form,updatedAt:Date.now()}:n);}
-    setNotes(u);DB.set('notes',u);setEditing(null);
+    if (editing === 'new') {
+      u = [{ ...form, id: nanoid(), createdAt: Date.now(), updatedAt: Date.now() }, ...notes];
+    } else {
+      u = notes.map(n => n.id === editing.id ? { ...n, ...form, updatedAt: Date.now() } : n);
+    }
+    setNotes(u); DB.set('notes', u); setEditing(null);
   };
-  
-  const del=id=>{const u=notes.filter(n=>n.id!==id);setNotes(u);DB.set('notes',u);setEditing(null);};
-  const fmtDate=ts=>new Date(ts).toLocaleDateString('zh-TW',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 
-  /* Markdown 插入 Helper (與你之前代碼相同) */
-  const insert=(prefix,suffix='',placeholder='')=>{
-    const ta=textareaRef.current; if(!ta) return;
-    const s=ta.selectionStart, e=ta.selectionEnd;
-    const sel=form.body.slice(s,e)||placeholder;
-    const before=form.body.slice(0,s), after=form.body.slice(e);
-    ff('body',before+prefix+sel+suffix+after);
-    setTimeout(()=>{
+  const del = id => {
+    const u = notes.filter(n => n.id !== id);
+    setNotes(u); DB.set('notes', u); setEditing(null);
+  };
+
+  const fmtDate = ts => new Date(ts).toLocaleDateString('zh-TW', {
+    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+  });
+
+  /* ── Markdown 插入 Helpers ── */
+  const insert = (prefix, suffix = '', placeholder = '') => {
+    const ta = textareaRef.current; if (!ta) return;
+    const s = ta.selectionStart, e = ta.selectionEnd;
+    const sel = form.body.slice(s, e) || placeholder;
+    const before = form.body.slice(0, s), after = form.body.slice(e);
+    ff('body', before + prefix + sel + suffix + after);
+    setTimeout(() => {
       ta.focus();
-      const pos=s+prefix.length+sel.length+suffix.length;
-      ta.setSelectionRange(pos,pos);
-    },10);
-  };
-  
-  const insertLine=prefix=>{
-    const ta=textareaRef.current; if(!ta) return;
-    const s=ta.selectionStart;
-    const lineStart=form.body.lastIndexOf('\n',s-1)+1;
-    ff('body',form.body.slice(0,lineStart)+prefix+form.body.slice(lineStart));
-    setTimeout(()=>{ta.focus();ta.setSelectionRange(s+prefix.length,s+prefix.length);},10);
+      const pos = s + prefix.length + sel.length + suffix.length;
+      ta.setSelectionRange(pos, pos);
+    }, 10);
   };
 
-  /* Markdown 渲染 (保持不變) */
-  const renderMd=md=>{
-    if(!md) return h('div',{style:{color:'var(--text3)',fontStyle:'italic'}},'（空白筆記）');
-    const lines=md.split('\n');
-    let inCode=false, codeLines=[], result=[], key=0;
-    const flush=()=>{ if(codeLines.length){result.push(h('pre',{key:key++},h('code',null,codeLines.join('\n'))));codeLines=[];} };
-    lines.forEach(line=>{
-      if(line.startsWith('```')){inCode=!inCode;if(!inCode)flush();return;}
-      if(inCode){codeLines.push(line);return;}
-      if(!line.trim()){result.push(h('p',{key:key++},'\u00A0'));return;}
-      const inline=txt=>{
-        const parts=[]; let remain=txt, k2=0;
-        const patterns=[[/\*\*(.+?)\*\*/,'strong'],[/\*(.+?)\*/,'em'],[/\u0060(.+?)\u0060/,'code'],[/\[(.+?)\]\((.+?)\)/,'a']];
-        while(remain){
-          let earliest=null, eidx=Infinity;
-          patterns.forEach(([re,tag])=>{ const m=re.exec(remain); if(m&&m.index<eidx){earliest={m,tag};eidx=m.index;} });
-          if(!earliest){parts.push(remain);break;}
-          const {m,tag}=earliest;
-          if(m.index>0) parts.push(remain.slice(0,m.index));
-          if(tag==='a') parts.push(h('a',{key:k2++,href:m[2],target:'_blank'},m[1]));
-          else parts.push(h(tag,{key:k2++},m[1]));
-          remain=remain.slice(m.index+m[0].length);
-        }
-        return h('span',null,...parts);
-      };
-      if(/^#{1} /.test(line)){result.push(h('h1',{key:key++},inline(line.slice(2))));return;}
-      if(/^#{2} /.test(line)){result.push(h('h2',{key:key++},inline(line.slice(3))));return;}
-      if(/^#{3} /.test(line)){result.push(h('h3',{key:key++},inline(line.slice(4))));return;}
-      if(/^> /.test(line)){result.push(h('blockquote',{key:key++},inline(line.slice(2))));return;}
-      if(/^---$/.test(line)){result.push(h('hr',{key:key++}));return;}
-      if(/^- \[x\] /i.test(line)){result.push(h('div',{key:key++},h('input',{type:'checkbox',checked:true,readOnly:true}),inline(line.slice(6))));return;}
-      if(/^- \[ \] /i.test(line)){result.push(h('div',{key:key++},h('input',{type:'checkbox',checked:false,readOnly:true}),inline(line.slice(6))));return;}
-      if(/^[-*] /.test(line)){result.push(h('li',{key:key++,style:{listStyle:'disc',marginLeft:'16px'}},inline(line.slice(2))));return;}
-      if(/^\d+\. /.test(line)){const m=line.match(/^\d+\. (.*)/);result.push(h('li',{key:key++,style:{listStyle:'decimal',marginLeft:'16px'}},inline(m[1])));return;}
-      result.push(h('p',{key:key++},inline(line)));
+  const insertLine = prefix => {
+    const ta = textareaRef.current; if (!ta) return;
+    const s = ta.selectionStart;
+    const lineStart = form.body.lastIndexOf('\n', s - 1) + 1;
+    ff('body', form.body.slice(0, lineStart) + prefix + form.body.slice(lineStart));
+    setTimeout(() => { ta.focus(); ta.setSelectionRange(s + prefix.length, s + prefix.length); }, 10);
+  };
+
+  /* ── 互動 Todo（預覽模式點擊 checkbox）── */
+  const handleTodoToggle = (idx) => {
+    const newBody = toggleTodoInBody(form.body, idx);
+    ff('body', newBody);
+    // 同步儲存（不關閉編輯器）
+    if (editing !== 'new') {
+      const u = notes.map(n => n.id === editing.id
+        ? { ...n, body: newBody, updatedAt: Date.now() }
+        : n
+      );
+      setNotes(u); DB.set('notes', u);
+    }
+  };
+
+  /* ── 畫布初始化 ── */
+  useEffect(() => {
+    if (mode !== 'draw' || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // 載入已有塗鴉
+    if (form.drawing) {
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+      img.src = form.drawing;
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, rect.width, rect.height);
+    }
+  }, [mode]);
+
+  const getPos = (e, canvas) => {
+    const rect = canvas.getBoundingClientRect();
+    const src = e.touches ? e.touches[0] : e;
+    return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+  };
+
+  const startDraw = (e) => {
+    e.preventDefault();
+    const canvas = canvasRef.current; if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const { x, y } = getPos(e, canvas);
+    drawingRef.current = { isDrawing: true, lastX: x, lastY: y };
+    ctx.beginPath();
+    ctx.arc(x, y, (drawTool === 'eraser' ? drawSize * 3 : drawSize) / 2, 0, Math.PI * 2);
+    ctx.fillStyle = drawTool === 'eraser' ? '#ffffff' : drawColor;
+    ctx.fill();
+  };
+
+  const doDraw = (e) => {
+    e.preventDefault();
+    const dr = drawingRef.current;
+    if (!dr.isDrawing || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    const { x, y } = getPos(e, canvas);
+    ctx.beginPath();
+    ctx.moveTo(dr.lastX, dr.lastY);
+    ctx.lineTo(x, y);
+    ctx.strokeStyle = drawTool === 'eraser' ? '#ffffff' : drawColor;
+    ctx.lineWidth = drawTool === 'eraser' ? drawSize * 4 : drawSize;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    drawingRef.current = { ...dr, lastX: x, lastY: y };
+  };
+
+  const endDraw = () => {
+    if (!drawingRef.current.isDrawing) return;
+    drawingRef.current.isDrawing = false;
+    // 儲存塗鴉到 form
+    const canvas = canvasRef.current;
+    if (canvas) ff('drawing', canvas.toDataURL('image/png'));
+  };
+
+  const clearCanvas = () => {
+    const canvas = canvasRef.current; if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const rect = canvas.getBoundingClientRect();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, rect.width, rect.height);
+    ff('drawing', null);
+  };
+
+  /* ── Markdown 渲染（含互動 Todo）── */
+  const renderMd = (md, interactive = false) => {
+    if (!md) return h('div', { style: { color: 'var(--text3)', fontStyle: 'italic' } }, '（空白筆記）');
+    const lines = md.split('\n');
+    let inCode = false, codeLines = [], result = [], key = 0, todoIdx = 0;
+    const flush = () => {
+      if (codeLines.length) {
+        result.push(h('pre', { key: key++ }, h('code', null, codeLines.join('\n'))));
+        codeLines = [];
+      }
+    };
+    const inline = txt => {
+      const parts = []; let remain = txt, k2 = 0;
+      const patterns = [
+        [/\*\*(.+?)\*\*/, 'strong'], [/\*(.+?)\*/, 'em'],
+        [/\u0060(.+?)\u0060/, 'code'], [/\[(.+?)\]\((.+?)\)/, 'a'],
+        [/==(.+?)==/, 'mark']  // 新增 highlight 語法
+      ];
+      while (remain) {
+        let earliest = null, eidx = Infinity;
+        patterns.forEach(([re, tag]) => {
+          const m = re.exec(remain);
+          if (m && m.index < eidx) { earliest = { m, tag }; eidx = m.index; }
+        });
+        if (!earliest) { parts.push(remain); break; }
+        const { m, tag } = earliest;
+        if (m.index > 0) parts.push(remain.slice(0, m.index));
+        if (tag === 'a') parts.push(h('a', { key: k2++, href: m[2], target: '_blank' }, m[1]));
+        else parts.push(h(tag, { key: k2++ }, m[1]));
+        remain = remain.slice(m.index + m[0].length);
+      }
+      return h('span', null, ...parts);
+    };
+
+    lines.forEach(line => {
+      if (line.startsWith('```')) { inCode = !inCode; if (!inCode) flush(); return; }
+      if (inCode) { codeLines.push(line); return; }
+      if (!line.trim()) { result.push(h('p', { key: key++ }, '\u00A0')); return; }
+
+      if (/^#{1} /.test(line)) { result.push(h('h1', { key: key++ }, inline(line.slice(2)))); return; }
+      if (/^#{2} /.test(line)) { result.push(h('h2', { key: key++ }, inline(line.slice(3)))); return; }
+      if (/^#{3} /.test(line)) { result.push(h('h3', { key: key++ }, inline(line.slice(4)))); return; }
+      if (/^> /.test(line)) { result.push(h('blockquote', { key: key++ }, inline(line.slice(2)))); return; }
+      if (/^---$/.test(line)) { result.push(h('hr', { key: key++ })); return; }
+
+      // ── 互動 Todo ──
+      if (/^- \[x\] /i.test(line)) {
+        const idx = todoIdx++;
+        const text = line.slice(6);
+        result.push(h('div', { key: key++, className: 'preview-todo' },
+          h('input', {
+            type: 'checkbox', checked: true, readOnly: !interactive,
+            onChange: interactive ? () => handleTodoToggle(idx) : undefined
+          }),
+          h('span', { className: interactive ? 'done' : '' }, inline(text))
+        ));
+        return;
+      }
+      if (/^- \[ \] /i.test(line)) {
+        const idx = todoIdx++;
+        const text = line.slice(6);
+        result.push(h('div', { key: key++, className: 'preview-todo' },
+          h('input', {
+            type: 'checkbox', checked: false, readOnly: !interactive,
+            onChange: interactive ? () => handleTodoToggle(idx) : undefined
+          }),
+          h('span', {}, inline(text))
+        ));
+        return;
+      }
+
+      if (/^[-*] /.test(line)) { result.push(h('li', { key: key++, style: { listStyle: 'disc', marginLeft: '16px' } }, inline(line.slice(2)))); return; }
+      if (/^\d+\. /.test(line)) { const m = line.match(/^\d+\. (.*)/); result.push(h('li', { key: key++, style: { listStyle: 'decimal', marginLeft: '16px' } }, inline(m[1]))); return; }
+      result.push(h('p', { key: key++ }, inline(line)));
     });
-    if(inCode) flush();
+    if (inCode) flush();
     return result;
   };
 
-  const TB=[
-    {label:'H1', tip:'標題一', fn:()=>insertLine('# ')},
-    {label:'H2', tip:'標題二', fn:()=>insertLine('## ')},
-    {label:'H3', tip:'標題三', fn:()=>insertLine('### ')},
+  /* ── 工具列定義 ── */
+  const DRAW_COLORS = ['#1a1a1a', '#E24B4A', '#378ADD', '#34C759', '#EF9F27', '#9B59B6', '#ffffff'];
+  const DRAW_SIZES = [2, 4, 8];
+
+  const TB = [
+    { label: 'H1', tip: '標題一', fn: () => insertLine('# ') },
+    { label: 'H2', tip: '標題二', fn: () => insertLine('## ') },
+    { label: 'H3', tip: '標題三', fn: () => insertLine('### ') },
     null,
-    {label:'B', tip:'粗體', fn:()=>insert('**','**','粗體文字')},
-    {label:'I', tip:'斜體', fn:()=>insert('*','*','斜體文字')},
-    {label:'`', tip:'行內碼', fn:()=>insert('`','`','code')},
+    { label: 'B', tip: '粗體', fn: () => insert('**', '**', '粗體文字') },
+    { label: 'I', tip: '斜體', fn: () => insert('*', '*', '斜體文字') },
+    { label: '`', tip: '行內碼', fn: () => insert('`', '`', 'code') },
+    { label: '==', tip: '高亮', fn: () => insert('==', '==', '高亮文字') },
     null,
-    {label:'> ', tip:'引用', fn:()=>insertLine('> ')},
-    {label:'- ', tip:'列表', fn:()=>insertLine('- ')},
-    {label:'☑', tip:'待辦', fn:()=>insertLine('- [ ] ')},
-    {label:'---', tip:'分線', fn:()=>{ff('body',(form.body||'')+'\n---\n');}},
+    { label: '> ', tip: '引用', fn: () => insertLine('> ') },
+    { label: '• ', tip: '列表', fn: () => insertLine('- ') },
+    { label: '1.', tip: '有序列表', fn: () => insertLine('1. ') },
+    { label: '☑', tip: '待辦項目', fn: () => insertLine('- [ ] ') },
+    null,
+    { label: '---', tip: '分隔線', fn: () => { ff('body', (form.body || '') + '\n---\n'); } },
+    { label: '🔗', tip: '連結', fn: () => insert('[', '](url)', '連結文字') },
   ];
 
-  const q=search.trim().toLowerCase();
-  const filtered=q ? notes.filter(n=>(n.title||'').toLowerCase().includes(q)||(n.body||'').toLowerCase().includes(q)) : notes;
-  
-  const highlight=(text)=>{
-    if(!q||!text) return text;
-    const idx=text.toLowerCase().indexOf(q);
-    if(idx<0) return text;
-    return h('span',null,text.slice(0,idx),h('mark',{className:'note-highlight'},text.slice(idx,idx+q.length)),text.slice(idx+q.length));
+  /* ── 搜尋過濾 ── */
+  const q = search.trim().toLowerCase();
+  const filtered = q
+    ? notes.filter(n => (n.title || '').toLowerCase().includes(q) || (n.body || '').toLowerCase().includes(q))
+    : notes;
+
+  const highlight = (text) => {
+    if (!q || !text) return text;
+    const idx = text.toLowerCase().indexOf(q);
+    if (idx < 0) return text;
+    return h('span', null,
+      text.slice(0, idx),
+      h('mark', { className: 'note-highlight' }, text.slice(idx, idx + q.length)),
+      text.slice(idx + q.length)
+    );
   };
 
-  /* ── 列表頁面渲染 Helper ── */
+  /* ── 卡片渲染 ── */
   const renderNoteCard = (n) => {
     const textColor = getContrastColor(n.color);
-    const cardBg = getTranslucentColor(n.color, 0.6); // 這裡調整透明度
+    const cardBg = getTranslucentColor(n.color, 0.6);
     const subColor = textColor === '#ffffff' ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.55)';
-    const previewText = cleanMd(n.body); // 補齊這行
+    const previewText = cleanMd(n.body);
+    const todoProgress = getTodoProgress(n.body);
 
     return h('div', {
       key: n.id,
@@ -2670,60 +2898,218 @@ function Notes(){
     },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' } },
         h('div', { className: 'note-color-dot', style: { background: textColor, opacity: 0.3 } }),
-        h('div', { className: 'note-card-title', style: { color: textColor, fontWeight: '700' } }, highlight(n.title || '（無標題）'))
+        h('div', { className: 'note-card-title', style: { color: textColor, fontWeight: '700' } },
+          highlight(n.title || '（無標題）')
+        )
       ),
-      h('div', { 
-        className: 'note-card-md', 
-        style: { color: subColor, fontSize: '14px', lineClamp: 2, WebkitLineClamp: 2, display: '-webkit-box', WebkitBoxOrient: 'vertical', overflow: 'hidden' } 
+      n.drawing && h('img', {
+        src: n.drawing,
+        className: 'note-card-drawing',
+        alt: '塗鴉'
+      }),
+      !n.drawing && h('div', {
+        className: 'note-card-md',
+        style: {
+          color: subColor, fontSize: '14px',
+          display: '-webkit-box', WebkitLineClamp: 2,
+          WebkitBoxOrient: 'vertical', overflow: 'hidden'
+        }
       }, highlight(previewText.slice(0, 100) + (previewText.length > 100 ? '...' : ''))),
-      h('div', { 
-        className: 'note-card-date', 
-        style: { color: subColor, fontSize: '11px', textAlign: 'right', marginTop: '8px' } 
-      }, fmtDate(n.updatedAt))
+      todoProgress && h('div', { style: { marginTop: '6px' } },
+        h('div', { className: 'note-todo-bar' },
+          h('div', { className: 'note-todo-bar-fill', style: { width: todoProgress.pct + '%' } })
+        ),
+        h('div', { style: { fontSize: '11px', color: subColor, textAlign: 'right' } },
+          `${todoProgress.done}/${todoProgress.total} 完成`
+        )
+      ),
+      h('div', { style: { color: subColor, fontSize: '11px', textAlign: 'right', marginTop: '8px' } },
+        fmtDate(n.updatedAt)
+      )
     );
   };
 
-  /* ── 判斷顯示：列表或編輯 ── */
-  if(editing!==null){
-    const isNew=editing==='new';
-    return h('div',{className:'note-page'},
-      h('div',{className:'note-page-header'},
-        h('div',{style:{display:'flex',alignItems:'center',gap:'8px'}},
-          h('button',{className:'note-page-back',onClick:()=>setEditing(null)},'← 返回'),
-          h('div',{className:'note-color-strip'},
-            NOTE_COLORS.map(c=>h('div',{key:c,className:`note-color-strip-dot ${form.color===c?'sel':''}`,style:{background:c,borderColor:form.color===c?'var(--text)':'transparent'},onClick:()=>ff('color',c)}))
+  /* ══ 編輯頁面 ══ */
+  if (editing !== null) {
+    const isNew = editing === 'new';
+    const todoProgress = getTodoProgress(form.body);
+
+    return h('div', { className: 'note-page' },
+      /* ── Header ── */
+      h('div', { className: 'note-page-header' },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+          h('button', { className: 'note-page-back', onClick: () => setEditing(null) }, '← 返回'),
+          h('div', { className: 'note-color-strip' },
+            NOTE_COLORS.map(c => h('div', {
+              key: c,
+              className: `note-color-strip-dot ${form.color === c ? 'sel' : ''}`,
+              style: { background: c, borderColor: form.color === c ? 'var(--text)' : 'transparent' },
+              onClick: () => ff('color', c)
+            }))
           )
         ),
-        h('div',{style:{display:'flex',alignItems:'center',gap:'6px'}},
-          h('div',{className:'note-tabs'},
-            h('button',{className:`note-tab ${!previewMode?'active':''}`,onClick:()=>setPreviewMode(false)},'編輯'),
-            h('button',{className:`note-tab ${previewMode?'active':''}`,onClick:()=>setPreviewMode(true)},'預覽')
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } },
+          /* 三模式切換 */
+          h('div', { className: 'note-mode-tabs' },
+            ['edit', 'draw', 'preview'].map(m =>
+              h('button', {
+                key: m,
+                className: `note-mode-tab ${mode === m ? 'active' : ''}`,
+                onClick: () => setMode(m)
+              }, m === 'edit' ? '編輯' : m === 'draw' ? '塗鴉' : '預覽')
+            )
           ),
-          h('button',{className:'btn-primary',style:{marginTop:0,padding:'6px 16px',fontSize:'13px'},onClick:save},'儲存'),
-          !isNew&&h('button',{className:'delete-btn',style:{width:'32px',height:'32px'},onClick:()=>del(editing.id)},Ic({d:SVG_PATHS.trash,size:13}))
+          h('button', {
+            className: 'btn-primary',
+            style: { marginTop: 0, padding: '6px 16px', fontSize: '13px' },
+            onClick: save
+          }, '儲存'),
+          !isNew && h('button', {
+            className: 'delete-btn',
+            style: { width: '32px', height: '32px' },
+            onClick: () => del(editing.id)
+          }, Ic({ d: SVG_PATHS.trash, size: 13 }))
         )
       ),
-      h('input',{
-        className:'note-title-input',
-        placeholder:'筆記標題...',
-        value:form.title,
-        onChange:e=>ff('title',e.target.value),
-        style:{borderLeft:`4px solid ${form.color}`,paddingLeft:'12px'},
+
+      /* ── 標題輸入 ── */
+      h('input', {
+        className: 'note-title-input',
+        placeholder: '筆記標題...',
+        value: form.title,
+        onChange: e => ff('title', e.target.value),
+        style: { borderLeft: `4px solid ${form.color}`, paddingLeft: '12px' }
       }),
-      !previewMode&&h('div',{className:'note-toolbar'},
-        TB.map((btn,i)=>btn===null ? h('div',{key:'sep'+i,className:'note-tb-sep'}) : h('button',{key:btn.label,className:'note-tb-btn',title:btn.tip,onClick:btn.fn},btn.label))
+
+      /* ── Todo 進度條（有 todo 時顯示）── */
+      todoProgress && h('div', { style: { padding: '0 16px 8px' } },
+        h('div', { className: 'todo-progress' },
+          h('div', { className: 'todo-progress-bar', style: { width: todoProgress.pct + '%' } })
+        ),
+        h('div', { style: { fontSize: '12px', color: 'var(--text2)', textAlign: 'right' } },
+          `待辦：${todoProgress.done} / ${todoProgress.total} 完成`
+        )
       ),
-      previewMode ? h('div',{className:'note-md-preview'},renderMd(form.body)) : h('textarea',{
-        ref:textareaRef,
-        className:'note-md-editor',
-        placeholder:'寫下想法...',
-        value:form.body,
-        onChange:e=>ff('body',e.target.value),
-        onKeyDown:e=>{ if(e.key==='Tab'){ e.preventDefault(); const s=e.target.selectionStart; ff('body',form.body.slice(0,s)+'  '+form.body.slice(e.target.selectionEnd)); setTimeout(()=>e.target.setSelectionRange(s+2,s+2),10); } },
-      })
+
+      /* ── 編輯模式 ── */
+      mode === 'edit' && h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1 } },
+        h('div', { className: 'note-toolbar' },
+          TB.map((btn, i) => btn === null
+            ? h('div', { key: 'sep' + i, className: 'note-tb-sep' })
+            : h('button', { key: btn.label, className: 'note-tb-btn', title: btn.tip, onClick: btn.fn }, btn.label)
+          )
+        ),
+        h('textarea', {
+          ref: textareaRef,
+          className: 'note-md-editor',
+          placeholder: '寫下想法...\n\n提示：用 - [ ] 建立待辦清單',
+          value: form.body,
+          onChange: e => ff('body', e.target.value),
+          onKeyDown: e => {
+            if (e.key === 'Tab') {
+              e.preventDefault();
+              const s = e.target.selectionStart;
+              ff('body', form.body.slice(0, s) + '  ' + form.body.slice(e.target.selectionEnd));
+              setTimeout(() => e.target.setSelectionRange(s + 2, s + 2), 10);
+            }
+            // Enter 自動接續 Todo
+            if (e.key === 'Enter') {
+              const s = e.target.selectionStart;
+              const lineStart = form.body.lastIndexOf('\n', s - 1) + 1;
+              const line = form.body.slice(lineStart, s);
+              if (/^- \[[ x]\] /.test(line)) {
+                e.preventDefault();
+                const content = line.slice(6);
+                if (!content.trim()) {
+                  // 空白 todo：清除這行
+                  ff('body', form.body.slice(0, lineStart) + form.body.slice(s));
+                  setTimeout(() => textareaRef.current?.setSelectionRange(lineStart, lineStart), 10);
+                } else {
+                  const ins = '\n- [ ] ';
+                  ff('body', form.body.slice(0, s) + ins + form.body.slice(s));
+                  setTimeout(() => {
+                    const pos = s + ins.length;
+                    textareaRef.current?.setSelectionRange(pos, pos);
+                  }, 10);
+                }
+              }
+            }
+          }
+        })
+      ),
+
+      /* ── 塗鴉模式 ── */
+      mode === 'draw' && h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1 } },
+        h('div', { className: 'drawing-toolbar' },
+          /* 工具選擇 */
+          h('button', {
+            className: `draw-tool-btn ${drawTool === 'pen' ? 'active' : ''}`,
+            onClick: () => setDrawTool('pen')
+          }, '✏️ 筆'),
+          h('button', {
+            className: `draw-tool-btn ${drawTool === 'eraser' ? 'active' : ''}`,
+            onClick: () => setDrawTool('eraser')
+          }, '◻ 橡皮'),
+          h('div', { className: 'note-tb-sep', style: { height: '24px' } }),
+          /* 顏色選擇 */
+          h('div', { className: 'note-tb-color-row' },
+            DRAW_COLORS.map(c => h('div', {
+              key: c,
+              className: `note-tb-color-btn ${drawColor === c ? 'active' : ''}`,
+              style: {
+                background: c,
+                width: '20px', height: '20px', borderRadius: '50%',
+                border: `2px solid ${drawColor === c ? 'var(--text)' : 'transparent'}`,
+                cursor: 'pointer', flexShrink: 0
+              },
+              onClick: () => { setDrawColor(c); setDrawTool('pen'); }
+            }))
+          ),
+          h('div', { className: 'note-tb-sep', style: { height: '24px' } }),
+          /* 筆刷大小 */
+          DRAW_SIZES.map(sz => h('button', {
+            key: sz,
+            className: `draw-size-btn ${drawSize === sz ? 'active' : ''}`,
+            onClick: () => setDrawSize(sz)
+          }, h('div', {
+            className: 'draw-dot',
+            style: { width: sz * 2, height: sz * 2, background: drawColor }
+          }))),
+          h('div', { style: { flex: 1 } }),
+          h('button', {
+            className: 'draw-tool-btn',
+            style: { color: 'var(--danger,#E24B4A)' },
+            onClick: clearCanvas
+          }, '清除')
+        ),
+        h('div', { className: 'drawing-canvas-wrap' },
+          h('canvas', {
+            ref: canvasRef,
+            className: 'drawing-canvas',
+            onMouseDown: startDraw,
+            onMouseMove: doDraw,
+            onMouseUp: endDraw,
+            onMouseLeave: endDraw,
+            onTouchStart: startDraw,
+            onTouchMove: doDraw,
+            onTouchEnd: endDraw
+          })
+        )
+      ),
+
+      /* ── 預覽模式 ── */
+      mode === 'preview' && h('div', { className: 'note-md-preview' },
+        form.drawing && h('img', {
+          src: form.drawing,
+          style: { width: '100%', borderRadius: '8px', marginBottom: '16px' },
+          alt: '塗鴉'
+        }),
+        renderMd(form.body, true)  // interactive=true 讓 checkbox 可點擊
+      )
     );
   }
 
+  /* ══ 列表頁面 ══ */
   return h('div', null,
     h('div', { className: 'page-header' },
       h('div', { className: 'section-title' }, '筆記'),
@@ -2732,7 +3118,8 @@ function Notes(){
     notes.length > 0 && h('div', { className: 'note-search-wrap' },
       h('div', { className: 'note-search-icon' },
         h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', strokeLinejoin: 'round', style: { width: 15, height: 15 } },
-          h('circle', { cx: '11', cy: '11', r: '8' }), h('line', { x1: '21', y1: '21', x2: '16.65', y2: '16.65' })
+          h('circle', { cx: '11', cy: '11', r: '8' }),
+          h('line', { x1: '21', y1: '21', x2: '16.65', y2: '16.65' })
         )
       ),
       h('input', { className: 'note-search-input', type: 'text', placeholder: '搜尋...', value: search, onChange: e => setSearch(e.target.value) }),
@@ -4306,7 +4693,7 @@ function DigitalClock({now}){
   const dowStr=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][now.getDay()];
   return h('div',{className:'digital-clock-wrap'},
     h('div',{className:'digital-time'},`${hh}:${mm}`),
-    h('div',{className:'digital-seconds'},`:${ss}`),
+    h('div',{className:'digital-seconds'},`${ss}`),
     h('div',{className:'digital-date'},dateStr),
     h('div',{className:'digital-dow'},dowStr)
   );
@@ -5126,7 +5513,6 @@ if (browser) {
     )
   );
 }
-
 
 function Calculator(){
   const [expr,setExpr]=useState('');
