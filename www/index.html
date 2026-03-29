@@ -8,30 +8,7 @@
 <title>OmniFlow</title>
 <script>
 (function() {
-  const initSafeArea = () => {
-    const OFFSET = -5;
-    var rt = document.documentElement;
-    var check = document.createElement('div');
-    check.style.paddingTop = 'env(safe-area-inset-top)';
-    check.style.paddingBottom = 'env(safe-area-inset-bottom)';
-    check.style.position = 'fixed';
-    check.style.visibility = 'hidden';
-    
-    document.body.appendChild(check);
-    var pt = window.getComputedStyle(check).paddingTop;
-    var pb = window.getComputedStyle(check).paddingBottom;
-    document.body.removeChild(check);
-
-    if (pt && pt !== '0px' && pt !== 'auto') {
-      const adjusted = Math.max(0, parseFloat(pt) + OFFSET);
-      rt.style.setProperty('--safe-top', adjusted + 'px');
-    }
-    if (pb && pb !== '0px' && pb !== 'auto') {
-      const adjusted = Math.max(0, parseFloat(pb) + OFFSET);
-      rt.style.setProperty('--safe-bottom', adjusted + 'px');
-    }
-  };
-
+  const OFFSET = -5; // 預設安全區域偏移量，根據實際情況調整
   // ✅ 補回呼叫
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initSafeArea);
@@ -1025,6 +1002,7 @@ select.form-input option{background:var(--surface2);}
 </style>
 <script>
 (function() {
+  const OFFSET = -5;
   // 判斷是否在 Capacitor 環境（Android/iOS）
   function isCapacitor() {
     return typeof window !== 'undefined' && 
