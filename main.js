@@ -82,7 +82,7 @@ const GOOGLE_CLIENT_ID     = process.env.GOOGLE_CLIENT_ID     || 'CLIENT_ID_REMO
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || 'REMOVED_SECRET';
 const GOOGLE_REDIRECT_URI  = 'http://localhost:42813';
 const DRIVE_FOLDER_NAME    = 'OmniFlow Backup';
-const BACKUP_FILENAME      = 'omniflow-sync.json';
+const BACKUP_FILENAME      = 'omniflow-backup.json';
 
 const TOKEN_PATH = path.join(app.getPath('userData'), 'gdrive-token.json');
 
