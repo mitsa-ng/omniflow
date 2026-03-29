@@ -9,11 +9,12 @@
 <script>
 (function() {
   const initSafeArea = () => {
+    const OFFSET = -5;
     var rt = document.documentElement;
     var check = document.createElement('div');
     check.style.paddingTop = 'env(safe-area-inset-top)';
     check.style.paddingBottom = 'env(safe-area-inset-bottom)';
-    check.style.position = 'fixed'; // Ensure it doesn't affect layout
+    check.style.position = 'fixed';
     check.style.visibility = 'hidden';
     
     document.body.appendChild(check);
@@ -21,10 +22,17 @@
     var pb = window.getComputedStyle(check).paddingBottom;
     document.body.removeChild(check);
 
-    if (pt && pt !== '0px' && pt !== 'auto') rt.style.setProperty('--safe-top', pt);
-    if (pb && pb !== '0px' && pb !== 'auto') rt.style.setProperty('--safe-bottom', pb);
+    if (pt && pt !== '0px' && pt !== 'auto') {
+      const adjusted = Math.max(0, parseFloat(pt) + OFFSET);
+      rt.style.setProperty('--safe-top', adjusted + 'px');
+    }
+    if (pb && pb !== '0px' && pb !== 'auto') {
+      const adjusted = Math.max(0, parseFloat(pb) + OFFSET);
+      rt.style.setProperty('--safe-bottom', adjusted + 'px');
+    }
   };
 
+  // ✅ 補回呼叫
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initSafeArea);
   } else {
@@ -60,10 +68,6 @@ body{background:var(--bg);}
   --header-h: 60px;
   --nav-h: 65px;
   --sidebar-w: 240px;
-  
-  /* 自動取得 iOS/Android 安全區域數值，若無則為 0 */
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* ── Shell ── */
@@ -998,13 +1002,12 @@ select.form-input option{background:var(--surface2);}
     if (isCapacitor() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SafeArea) {
       // ── Capacitor 原生路線 ──
       window.Capacitor.Plugins.SafeArea.getSafeAreaInsets().then(function(result) {
-        var insets = result.insets;
-        root.style.setProperty('--safe-top',    insets.top    + 'px');
-        root.style.setProperty('--safe-bottom', insets.bottom + 'px');
-        root.style.setProperty('--safe-left',   insets.left   + 'px');
-        root.style.setProperty('--safe-right',  insets.right  + 'px');
-        console.log('[SafeArea] Capacitor plugin:', insets);
-      }).catch(function(e) {
+  var insets = result.insets;
+  root.style.setProperty('--safe-top',    Math.max(0, insets.top    + OFFSET) + 'px');
+  root.style.setProperty('--safe-bottom', Math.max(0, insets.bottom + OFFSET) + 'px');
+  root.style.setProperty('--safe-left',   insets.left   + 'px'); // 左右通常不需要偏移
+  root.style.setProperty('--safe-right',  insets.right  + 'px');
+}).catch(function(e) {
         console.warn('[SafeArea] plugin failed, fallback to CSS env()', e);
         applyCSSFallback(root);
       });
@@ -1031,8 +1034,8 @@ select.form-input option{background:var(--surface2);}
     var rect = el.getBoundingClientRect();
     document.body.removeChild(el);
 
-    root.style.setProperty('--safe-top',    rect.top + 'px');
-    root.style.setProperty('--safe-bottom', (window.innerHeight - rect.bottom) + 'px');
+    root.style.setProperty('--safe-top',    Math.max(0, rect.top + OFFSET) + 'px');
+    root.style.setProperty('--safe-bottom', Math.max(0, (window.innerHeight - rect.bottom) + OFFSET) + 'px');
     root.style.setProperty('--safe-left',   rect.left + 'px');
     root.style.setProperty('--safe-right',  (window.innerWidth - rect.right) + 'px');
     console.log('[SafeArea] CSS fallback: top=' + rect.top + ' bottom=' + (window.innerHeight - rect.bottom));
@@ -2037,20 +2040,25 @@ function Accounting(){
 }
 
 /* ══════════════════════════════════════════
-   SCHEDULE (with alarm)
+   SCHEDULE (with alarm + custom color)
 ══════════════════════════════════════════ */
 function Schedule({bossMode}){
   const [events,setEvents]=useState(()=>DB.get('events',[]));
   const [selDay,setSelDay]=useState(new Date().getDay());
   const [showModal,setShowModal]=useState(false);
   const [form,setForm]=useState({title:'',dayOfWeek:0,startTime:'08:00',endTime:'09:00',location:'',color:SCHED_COLORS[0],alarmMinutesBefore:0});
-  const [saveConflict,setSaveConflict]=useState(null); // 儲存時的衝突警告
+  const [saveConflict,setSaveConflict]=useState(null);
   const ff=(k,v)=>setForm(p=>({...p,[k]:v}));
-  const [editingEvent,setEditingEvent]=useState(null); // null=新增, 物件=編輯中
+  const [editingEvent,setEditingEvent]=useState(null);
+
+  // ── 自訂顏色狀態 ──
+  const [showCustomColor,setShowCustomColor]=useState(false);
+  const [customHex,setCustomHex]=useState('#ffffff');
+  const [hexError,setHexError]=useState('');
+
   const today=new Date();
   const getDayDate=dow=>{const d=new Date(today);d.setDate(d.getDate()+(dow-today.getDay()));return d.getDate();};
 
-  /* 衝突偵測：回傳與 ev 時間重疊的已有課程清單 */
   const detectConflict=(ev,exclude_id=null)=>{
     const toMin=t=>{const [h2,m]=t.split(':').map(Number);return h2*60+m;};
     const s=toMin(ev.startTime), e=toMin(ev.endTime);
@@ -2064,14 +2072,15 @@ function Schedule({bossMode}){
 
   const blankForm=()=>({title:'',dayOfWeek:selDay,startTime:'08:00',endTime:'09:00',location:'',color:SCHED_COLORS[0],alarmMinutesBefore:0});
 
-  /* 開啟新增 Modal */
   const openAdd=()=>{
     setEditingEvent(null);
     setForm({...blankForm(),dayOfWeek:selDay});
+    setShowCustomColor(false);
+    setCustomHex(SCHED_COLORS[0]);
+    setHexError('');
     setShowModal(true);
   };
 
-  /* 開啟編輯 Modal */
   const openEdit=ev=>{
     setEditingEvent(ev);
     setForm({
@@ -2083,17 +2092,32 @@ function Schedule({bossMode}){
       color:ev.color,
       alarmMinutesBefore:ev.alarmMinutesBefore||0,
     });
+    // 若已儲存的顏色不在預設清單，展開自訂區
+    const isCustom=!SCHED_COLORS.includes(ev.color);
+    setShowCustomColor(isCustom);
+    setCustomHex(ev.color);
+    setHexError('');
     setShowModal(true);
   };
 
-  /* 時間防呆：轉分鐘 */
   const [timeError,setTimeError]=useState('');
   const toMinutes=t=>{const [h2,m]=(t||'00:00').split(':').map(Number);return h2*60+m;};
 
-  /* 儲存（新增 or 編輯） */
+  /* ── Hex 驗證與套用 ── */
+  const isValidHex=h=>(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/).test(h);
+
+  const applyCustomColor=hex=>{
+    if(!isValidHex(hex)){setHexError('請輸入有效的 Hex 色碼（如 #FF6B6B）');return;}
+    setHexError('');
+    // 統一轉為 6 位
+    let full=hex;
+    if(hex.length===4) full='#'+hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3];
+    ff('color',full);
+    setCustomHex(full);
+  };
+
   const save=()=>{
     if(!form.title.trim()) return;
-    /* 開始 >= 結束 防呆 */
     if(toMinutes(form.startTime)>=toMinutes(form.endTime)){
       setTimeError('⚠ 結束時間必須晚於開始時間');
       return;
@@ -2101,28 +2125,24 @@ function Schedule({bossMode}){
     setTimeError('');
     let u;
     if(editingEvent){
-      /* 編輯模式：更新該筆 */
       const updated={...editingEvent,...form,dayOfWeek:parseInt(form.dayOfWeek),alarmMinutesBefore:parseInt(form.alarmMinutesBefore)||0};
       const conflicts=detectConflict(updated, editingEvent.id);
-      if(conflicts.length>0) setSaveConflict(conflicts);
-      else setSaveConflict(null);
+      if(conflicts.length>0) setSaveConflict(conflicts); else setSaveConflict(null);
       u=events.map(e=>e.id===editingEvent.id?updated:e);
     } else {
-      /* 新增模式 */
       const ev={...form,id:nanoid(),dayOfWeek:parseInt(form.dayOfWeek),alarmMinutesBefore:parseInt(form.alarmMinutesBefore)||0};
       const conflicts=detectConflict(ev);
-      if(conflicts.length>0) setSaveConflict(conflicts);
-      else setSaveConflict(null);
+      if(conflicts.length>0) setSaveConflict(conflicts); else setSaveConflict(null);
       u=[...events,ev];
     }
     setEvents(u); DB.set('events',u);
     setShowModal(false); setEditingEvent(null); setForm(blankForm());
+    setShowCustomColor(false); setHexError('');
   };
 
   const del=id=>{const u=events.filter(e=>e.id!==id);setEvents(u);DB.set('events',u);setSaveConflict(null);};
   const dayEvs=events.filter(e=>e.dayOfWeek===selDay).sort((a,b)=>a.startTime.localeCompare(b.startTime));
 
-  /* 計算目前選擇日期的衝突組 */
   const toMin=t=>{const [h2,m]=t.split(':').map(Number);return h2*60+m;};
   const dayConflicts=new Set();
   dayEvs.forEach((ev,i)=>{
@@ -2132,6 +2152,145 @@ function Schedule({bossMode}){
       }
     });
   });
+
+  /* ── 顏色選擇器 UI（獨立區塊） ── */
+  const colorPicker=h('div',{className:'form-group'},
+    h('label',{className:'form-label'},
+      '顏色',
+      h('span',{style:{
+        display:'inline-block',
+        width:'14px',height:'14px',
+        borderRadius:'50%',
+        background:form.color,
+        border:'2px solid rgba(255,255,255,0.25)',
+        marginLeft:'8px',
+        verticalAlign:'middle',
+        boxShadow:'0 1px 4px rgba(0,0,0,0.3)',
+      }})
+    ),
+    /* 預設色塊列 */
+    h('div',{className:'color-swatches'},
+      SCHED_COLORS.map(c=>h('div',{
+        key:c,
+        className:`swatch ${form.color===c&&!showCustomColor?'selected':''}`,
+        style:{background:c},
+        onClick:()=>{ff('color',c);setShowCustomColor(false);setHexError('');}
+      })),
+      /* 「自訂…」按鈕 */
+      h('div',{
+        className:`swatch ${showCustomColor?'selected':''}`,
+        style:{
+          background: showCustomColor
+            ? `conic-gradient(red,yellow,lime,cyan,blue,magenta,red)`
+            : `conic-gradient(red,yellow,lime,cyan,blue,magenta,red)`,
+          position:'relative',
+          overflow:'hidden',
+          border: showCustomColor?'2px solid var(--accent)':'2px solid transparent',
+          opacity: showCustomColor?1:0.75,
+          flexShrink:0,
+        },
+        title:'自訂顏色',
+        onClick:()=>{
+          setShowCustomColor(v=>{
+            if(!v){setCustomHex(form.color);}
+            return !v;
+          });
+          setHexError('');
+        }
+      },
+        h('span',{style:{
+          position:'absolute',inset:0,display:'flex',alignItems:'center',
+          justifyContent:'center',fontSize:'13px',fontWeight:'800',
+          color:'#fff',textShadow:'0 0 3px rgba(0,0,0,0.8)',
+          pointerEvents:'none',
+        }},'✦')
+      )
+    ),
+    /* 自訂顏色展開面板 */
+    showCustomColor&&h('div',{style:{
+      marginTop:'10px',
+      padding:'12px 14px',
+      background:'var(--surface2)',
+      borderRadius:'10px',
+      border:'1px solid var(--border)',
+      display:'flex',flexDirection:'column',gap:'10px',
+    }},
+      /* color picker + hex 輸入並排 */
+      h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},
+        /* 原生 color input */
+        h('label',{style:{position:'relative',cursor:'pointer',flexShrink:0}},
+          h('div',{style:{
+            width:'40px',height:'40px',borderRadius:'8px',
+            background:customHex,
+            border:'2px solid var(--border)',
+            boxShadow:'0 2px 8px rgba(0,0,0,0.2)',
+            transition:'transform 0.1s',
+          }}),
+          h('input',{
+            type:'color',
+            value:customHex,
+            style:{
+              position:'absolute',inset:0,opacity:0,
+              width:'100%',height:'100%',cursor:'pointer',
+              border:'none',padding:0,
+            },
+            onChange:e=>{
+              setCustomHex(e.target.value);
+              setHexError('');
+              ff('color',e.target.value);
+            }
+          })
+        ),
+        /* Hex 文字輸入 */
+        h('div',{style:{flex:1,display:'flex',flexDirection:'column',gap:'4px'}},
+          h('input',{
+            className:'form-input',
+            type:'text',
+            placeholder:'#FF6B6B',
+            value:customHex,
+            maxLength:7,
+            style:{fontFamily:'monospace',fontSize:'14px',letterSpacing:'0.5px'},
+            onChange:e=>{
+              const v=e.target.value;
+              setCustomHex(v);
+              if(isValidHex(v)){setHexError('');ff('color',v.length===4?'#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3]:v);}
+            },
+            onBlur:()=>applyCustomColor(customHex),
+            onKeyDown:e=>e.key==='Enter'&&applyCustomColor(customHex),
+          }),
+          hexError&&h('div',{style:{fontSize:'11px',color:'var(--danger)',fontWeight:'600'}},hexError)
+        ),
+        /* 套用按鈕 */
+        h('button',{
+          style:{
+            padding:'8px 14px',
+            background:'var(--accent)',
+            color:'#fff',
+            border:'none',
+            borderRadius:'8px',
+            cursor:'pointer',
+            fontSize:'13px',
+            fontWeight:'700',
+            flexShrink:0,
+          },
+          onClick:()=>applyCustomColor(customHex)
+        },'套用')
+      ),
+      /* 目前選色預覽條 */
+      h('div',{style:{
+        height:'28px',
+        borderRadius:'6px',
+        background:form.color,
+        border:'1px solid var(--border)',
+        display:'flex',alignItems:'center',justifyContent:'center',
+        fontSize:'11px',color:'rgba(255,255,255,0.85)',
+        fontWeight:'700',letterSpacing:'1px',
+        fontFamily:'monospace',
+        textShadow:'0 1px 3px rgba(0,0,0,0.5)',
+      }},form.color.toUpperCase())
+    )
+  );
+
   return h('div',null,
     h('div',{className:'page-header'},h('div',{className:'section-title'},bossMode?'工作表':'週課表'),h('div',{className:'section-meta'},`${events.length} 個${bossMode?'工作':'課程'}`)),
     h('div',{className:'week-strip'},[0,1,2,3,4,5,6].map(dow=>
@@ -2141,7 +2300,6 @@ function Schedule({bossMode}){
         events.some(e=>e.dayOfWeek===dow)?h('div',{className:'dot'}):h('div',{style:{width:'4px',height:'4px'}})
       )
     )),
-    /* ── 儲存後衝突警告 ── */
     saveConflict&&saveConflict.length>0&&h('div',{className:'sched-conflict-banner'},
       h('div',{className:'sched-conflict-icon'},'⚠️'),
       h('div',{className:'sched-conflict-body'},
@@ -2167,7 +2325,6 @@ function Schedule({bossMode}){
             e.location&&h('div',{className:'sched-loc'},`📍 ${e.location}`),
             e.alarmMinutesBefore>0&&h('div',{style:{marginTop:'4px'}},h('span',{className:'alarm-badge'},`🔔 提前 ${e.alarmMinutesBefore} 分鐘`))
           ),
-          /* 編輯 + 刪除按鈕 */
           h('div',{style:{display:'flex',flexDirection:'column',gap:'6px',flexShrink:0}},
             h('button',{className:'edit-btn',onClick:()=>openEdit(e),title:'編輯'},'✎'),
             h('button',{className:'delete-btn',onClick:()=>del(e.id)},'×')
@@ -2175,7 +2332,7 @@ function Schedule({bossMode}){
         )),
     h('div',{className:'spacer'}),
     h('button',{className:'fab',onClick:openAdd},'+'),
-    showModal&&h('div',{className:'modal-overlay',onClick:e=>e.target===e.currentTarget&&(setShowModal(false),setEditingEvent(null),setTimeError(''))},
+    showModal&&h('div',{className:'modal-overlay',onClick:e=>e.target===e.currentTarget&&(setShowModal(false),setEditingEvent(null),setTimeError(''),setShowCustomColor(false),setHexError(''))},
       h('div',{className:'modal'},
         h('div',{className:'modal-title'},editingEvent?`編輯${bossMode?'工作':'課程'}`:`新增${bossMode?'工作':'課程'}`),
         h('div',{className:'form-group'},h('label',{className:'form-label'},bossMode?'工作名稱':'課程名稱'),h('input',{className:'form-input',type:'text',placeholder:'例：微積分',value:form.title,onChange:e=>ff('title',e.target.value)})),
@@ -2198,9 +2355,10 @@ function Schedule({bossMode}){
           ),
           h('div',{className:'hint'},'※ 須保持頁面開啟，鬧鐘才能作動')
         ),
-        h('div',{className:'form-group'},h('label',{className:'form-label'},'顏色'),h('div',{className:'color-swatches'},SCHED_COLORS.map(c=>h('div',{key:c,className:`swatch ${form.color===c?'selected':''}`,style:{background:c},onClick:()=>ff('color',c)})))),
+        /* ── 顏色選擇器（整合自訂） ── */
+        colorPicker,
         h('button',{className:'btn-primary',onClick:save},editingEvent?'儲存修改':'儲存'),
-        h('button',{className:'btn-cancel',onClick:()=>{setShowModal(false);setEditingEvent(null);setTimeError('');}},'取消'),
+        h('button',{className:'btn-cancel',onClick:()=>{setShowModal(false);setEditingEvent(null);setTimeError('');setShowCustomColor(false);setHexError('');}},'取消'),
       )
     )
   );
@@ -2887,6 +3045,35 @@ const genChallenge = async (verifier) => {
   return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 };
 
+// 偵測是否在 Capacitor 環境
+const isCapacitor = () => typeof window !== 'undefined' && !!window.Capacitor?.isNativePlatform?.();
+
+// Android/iOS 下載：寫檔後用 Share 讓用戶存到想要的位置
+const downloadOnMobile = async (json, fileName) => {
+  const Filesystem = window.Capacitor.Plugins.Filesystem;
+  const Share = window.Capacitor.Plugins.Share;
+  const Directory = { Cache: 'CACHE' };
+  const Encoding = { UTF8: 'utf8' };
+
+  await Filesystem.writeFile({
+    path: fileName,
+    data: json,
+    directory: Directory.Cache,
+    encoding: Encoding.UTF8,
+  });
+
+  const { uri } = await Filesystem.getUri({
+    path: fileName,
+    directory: Directory.Cache,
+  });
+
+  await Share.share({
+    title: '匯出 OmniFlow 備份',
+    text: fileName,
+    url: uri,
+    dialogTitle: '儲存備份檔案',
+  });
+};
 /* ── 核心登入啟動函式 ── 
 const handleGDriveLogin = async () => {
   if (IS_ELECTRON) {
@@ -3265,18 +3452,18 @@ const driveDownload = async (token, fileId) => {
 
 /* 導出數據 */
 const handleExport = () => {
-  const EXPORT_KEYS = [ // 這裡建議改名避免混淆
+  const EXPORT_KEYS = [
     'transactions', 'categories', 'events', 'todos', 'notes',
-    'wheelItems', 'navOrder', 'calcHistory', 
+    'wheelItems', 'navOrder', 'calcHistory',
     'pomoSettings', 'pomoHistory', 'bossMode'
   ];
   const payload = {
-    _version: ' v1.5.0',
+    _version: 'v1.5.0',
     _exportedAt: new Date().toISOString(),
     _app: 'OmniFlow',
     data: {}
   };
-  DATA_KEYS.forEach(k => {
+  EXPORT_KEYS.forEach(k => {          // ← 改成 EXPORT_KEYS
     const v = localStorage.getItem(k);
     if (v !== null) {
       try { payload.data[k] = JSON.parse(v); }
@@ -3286,11 +3473,10 @@ const handleExport = () => {
   const json = JSON.stringify(payload, null, 2);
   const dateStr = new Date().toISOString().slice(0, 10);
   const fileName = `omniflow-backup-${dateStr}.json`;
-  /* 開啟 JSON 文字框 Modal，讓用戶複製或由 Modal 觸發下載 */
   setExportConfirmPending({ json, fileName });
 };
-
-  /* ── 匯入：讀取並預覽 ── */
+  
+/* ── 匯入：讀取並預覽 ── */
 /* ── 核心解析邏輯 (共用) ── */
   const processImportData = (jsonString) => {
     try {
@@ -3976,23 +4162,35 @@ CAN_SYNC && h('div', { className: 'settings-section' },
                 }
               }
             },'📋 複製 JSON'),
-            h('button',{
-              className:'btn-primary',
-              style:{marginTop:0,flex:1,background:'var(--surface2)',border:'1px solid var(--accent)',color:'var(--accent)'},
-              onClick:()=>{
-                if(!exportConfirmPending) return;
-                const {json,fileName}=exportConfirmPending;
-                const blob=new Blob([json],{type:'application/json'});
-                try{
-                  const url=URL.createObjectURL(blob);
-                  const a=document.createElement('a');
-                  a.href=url; a.download=fileName; a.style.display='none';
-                  document.body.appendChild(a); a.click();
-                  setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},2000);
-                  showToast('success','✅ 備份已下載');
-                } catch(e){showToast('error','❌ 下載失敗，請使用複製 JSON');}
-              }
-            },'⬇ 下載檔案')
+           h('button',{
+  className:'btn-primary',
+  style:{marginTop:0,flex:1,background:'var(--surface2)',border:'1px solid var(--accent)',color:'var(--accent)'},
+  onClick: async ()=>{
+    if(!exportConfirmPending) return;
+    const {json,fileName}=exportConfirmPending;
+
+    if(IS_CAPACITOR){
+      try{
+        await downloadOnMobile(json,fileName);
+        showToast('success','✅ 備份已匯出');
+      } catch(e){
+        showToast('error','❌ 匯出失敗，請使用複製 JSON');
+      }
+      return;
+    }
+
+    // 桌面端原本邏輯不變
+    const blob=new Blob([json],{type:'application/json'});
+    try{
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url; a.download=fileName; a.style.display='none';
+      document.body.appendChild(a); a.click();
+      setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},2000);
+      showToast('success','✅ 備份已下載');
+    } catch(e){showToast('error','❌ 下載失敗，請使用複製 JSON');}
+  }
+},'⬇ 下載檔案')
           ),
           h('button',{className:'btn-cancel',onClick:()=>setExportConfirmPending(null)},'關閉')
         )
