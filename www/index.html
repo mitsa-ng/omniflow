@@ -524,8 +524,28 @@ textarea.form-input{resize:vertical;min-height:100px;line-height:1.6;}
 .repeat-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700;background:rgba(var(--accent-rgb),0.12);color:var(--accent);letter-spacing:0.3px;}
 .note-color-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
 /* ── Notion 風格筆記編輯器 ── */
-.note-page{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:calc(100vh - 120px);}
-.note-page-header{display:flex;align-items:center;justify-content:space-between;padding:0 0 12px;gap:8px;flex-shrink:0;}
+.note-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: calc(100vh - 120px);
+  overflow-x: hidden;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.note-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 12px;
+  gap: 8px;
+  flex-shrink: 0;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
 .note-page-back{background:none;border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'Syne',sans-serif;transition:all 0.15s;}
 .note-page-back:hover{border-color:var(--accent);color:var(--accent);}
 .note-title-input{width:100%;background:none;border:none;outline:none;font-size:26px;font-weight:800;color:var(--text);font-family:'Syne',sans-serif;padding:8px 0;line-height:1.2;placeholder-color:var(--text3);}
@@ -2999,41 +3019,41 @@ function Notes() {
 
     return h('div', { className: 'note-page' },
       /* ── Header ── */
-      h('div', { className: 'note-page-header' },
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
-          h('button', { className: 'note-page-back', onClick: () => setEditing(null) }, '← 返回'),
-          h('div', { className: 'note-color-strip' },
-            NOTE_COLORS.map(c => h('div', {
-              key: c,
-              className: `note-color-strip-dot ${form.color === c ? 'sel' : ''}`,
-              style: { background: c, borderColor: form.color === c ? 'var(--text)' : 'transparent' },
-              onClick: () => ff('color', c)
-            }))
-          )
-        ),
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } },
-          /* 三模式切換 */
-          h('div', { className: 'note-mode-tabs' },
-            ['edit', 'draw', 'preview'].map(m =>
-              h('button', {
-                key: m,
-                className: `note-mode-tab ${mode === m ? 'active' : ''}`,
-                onClick: () => setMode(m)
-              }, m === 'edit' ? '編輯' : m === 'draw' ? '塗鴉' : '預覽')
-            )
-          ),
-          h('button', {
-            className: 'btn-primary',
-            style: { marginTop: 0, padding: '6px 16px', fontSize: '13px' },
-            onClick: save
-          }, '儲存'),
-          !isNew && h('button', {
-            className: 'delete-btn',
-            style: { width: '32px', height: '32px' },
-            onClick: () => del(editing.id)
-          }, Ic({ d: SVG_PATHS.trash, size: 13 }))
-        )
-      ),
+     h('div', { className: 'note-page-header', style: { flexDirection: 'column', alignItems: 'stretch' } },
+  /* ── 第一行：返回 + 模式切換 + 儲存 + 刪除 ── */
+  h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', width: '100%' } },
+    h('button', { className: 'note-page-back', onClick: () => setEditing(null) }, '← 返回'),
+    h('div', { style: { flex: 1 } }),  // spacer
+    h('div', { className: 'note-mode-tabs' },
+      ['edit', 'draw', 'preview'].map(m =>
+        h('button', {
+          key: m,
+          className: `note-mode-tab ${mode === m ? 'active' : ''}`,
+          onClick: () => setMode(m)
+        }, m === 'edit' ? '編輯' : m === 'draw' ? '塗鴉' : '預覽')
+      )
+    ),
+    h('button', {
+      className: 'btn-primary',
+      style: { marginTop: 0, padding: '6px 12px', fontSize: '13px' },
+      onClick: save
+    }, '儲存'),
+    !isNew && h('button', {
+      className: 'delete-btn',
+      style: { width: '32px', height: '32px', flexShrink: 0 },
+      onClick: () => del(editing.id)
+    }, Ic({ d: SVG_PATHS.trash, size: 13 }))
+  ),
+  /* ── 第二行：色點 ── */
+  h('div', { className: 'note-color-strip', style: { paddingTop: '8px' } },
+    NOTE_COLORS.map(c => h('div', {
+      key: c,
+      className: `note-color-strip-dot ${form.color === c ? 'sel' : ''}`,
+      style: { background: c, borderColor: form.color === c ? 'var(--text)' : 'transparent' },
+      onClick: () => ff('color', c)
+    }))
+  )
+),
 
       /* ── 標題輸入 ── */
       h('input', {
@@ -3431,6 +3451,7 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
     {id:'todo',      label:'待辦',    icon:'✅'},
     {id:'accounting',label:'記帳',    icon:'💰'},
     {id:'schedule',  label:'課表',    icon:'📅'},
+    {id:'calendar',  label:'行事曆',  icon:'📆'},
     {id:'clock',     label:'時鐘',    icon:'⏰'},
     {id:'calc',      label:'計算機',  icon:'🧮'},
     {id:'wheel',     label:'轉盤',    icon:'🎡'},
@@ -4340,7 +4361,7 @@ h('div', { className: 'settings-section' },
     navOrder.map((id, i) => {
       const mod = ALL_MODULES.find(m => m.id === id); 
       if (!mod) return null;
-      const MOD_ICON_MAP = { home: '🏠', wallet: '💳', cal: '📅', check: '✅', edit: '📝', disc: '🎯', calc: '🔢', clock: '🕐', gear: '⚙️' };
+      const MOD_ICON_MAP = { home: '🏠', wallet: '💳', cal: '📆', check: '✅', edit: '📝', disc: '🎯', calc: '🔢', clock: '🕐', browser: '🌐', gear: '⚙️' };
       const posLabel = id === 'settings' ? '' : (i <= 3 ? `位置 ${i + 1}` : i === 4 ? '更多' : '');
       const posColor = id === 'settings' ? '' : i <= 3 ? 'var(--accent)' : 'var(--text3)';
       
@@ -5626,7 +5647,6 @@ function Calendar() {
 /* ══════════════════════════════════════════
    BROWSER
 ══════════════════════════════════════════ */
-
 /* ── Capacitor Browser helper（@capacitor/browser，支援 Capacitor 6）── */
 async function getCapacitorBrowser(){
   try{
