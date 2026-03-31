@@ -2461,10 +2461,10 @@ function Schedule({bossMode}){
         ),
         h('div',{className:'form-row'},
           h('div',{className:'form-group'},
-            h('label',{className:'form-label'},'開始（24 小時制）'),
+            h('label',{className:'form-label'},'開始'),
             h('input',{className:'form-input',type:'time',value:form.startTime,onChange:e=>{ff('startTime',e.target.value);setTimeError('');}})),
           h('div',{className:'form-group'},
-            h('label',{className:'form-label'},'結束（24 小時制）'),
+            h('label',{className:'form-label'},'結束'),
             h('input',{className:'form-input',type:'time',value:form.endTime,onChange:e=>{ff('endTime',e.target.value);setTimeError('');}}))),
         timeError&&h('div',{style:{fontSize:'12px',color:'var(--danger)',marginTop:'-8px',marginBottom:'8px',fontWeight:'600',padding:'6px 10px',background:'rgba(255,107,107,0.08)',borderRadius:'6px',border:'1px solid rgba(255,107,107,0.25)'}},timeError),
         h('div',{className:'form-group'},h('label',{className:'form-label'},'地點（選填）'),h('input',{className:'form-input',type:'text',placeholder:'例：理學院 101',value:form.location,onChange:e=>ff('location',e.target.value)})),
@@ -3409,6 +3409,7 @@ function Wheel(){
    SETTINGS
 ══════════════════════════════════════════ */
 function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,updateNavOrder,bossMode,toggleBossMode}){
+  const [timeFormat,setTimeFormat]=useState(()=>localStorage.getItem('timeFormat')||'ampm');
   const [confirm,setConfirm]=useState(false);
   const [confirmBrowser,setConfirmBrowser]=useState(false);
   const [editOrderMode,setEditOrderMode]=useState(false); /* 功能排序編輯開關 */
@@ -3492,7 +3493,7 @@ const MOBILE_CLIENT_ID = 'CLIENT_ID_REMOVED';
 const DATA_KEYS = [
   'transactions', 'categories', 'events', 'todos', 'notes',
   'wheelItems', 'navOrder', 'calcHistory',
-  'pomoSettings', 'pomoHistory', 'bossMode', 'startupTab'
+  'pomoSettings', 'pomoHistory', 'bossMode', 'startupTab', 'timeFormat'
 ];
 
 // --- States ---
@@ -4309,6 +4310,45 @@ const handleExport = () => {
       )
     ),
 
+    /* ── 時間顯示格式 ── */
+    h('div',{className:'settings-section'},
+      h('div',{className:'settings-section-title'},'時間顯示格式'),
+      h('div',{className:'card'},
+        h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'16px'}},
+          h('div',null,
+            h('div',{style:{display:'flex',alignItems:'center',gap:'8px',marginBottom:'4px'}},
+              h('span',{style:{fontSize:'18px',fontFamily:'-apple-system,BlinkMacSystemFont,Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif'}},'🕐'),
+              h('span',{style:{fontSize:'14px',fontWeight:'700',color:'var(--text)'}},'時間格式')
+            ),
+            h('div',{style:{fontSize:'12px',color:'var(--text3)',lineHeight:'1.5'}},
+              timeFormat==='24h'
+                ? '24 小時制（13:30）'
+                : 'AM/PM 制（下午 1:30）'
+            )
+          ),
+          /* Toggle: ampm ←→ 24h */
+          h('div',{
+            style:{display:'flex',background:'var(--surface2)',borderRadius:'10px',border:'1px solid var(--border)',overflow:'hidden',flexShrink:0}
+          },
+            ['ampm','24h'].map(fmt=>
+              h('button',{
+                key:fmt,
+                onClick:()=>{
+                  setTimeFormat(fmt);
+                  localStorage.setItem('timeFormat',fmt);
+                },
+                style:{
+                  padding:'6px 14px',fontSize:'12px',fontWeight:'700',border:'none',
+                  cursor:'pointer',transition:'all 0.2s',fontFamily:'inherit',
+                  background:timeFormat===fmt?'var(--accent)':'transparent',
+                  color:timeFormat===fmt?'var(--accent-fg)':'var(--text3)',
+                }
+              }, fmt==='ampm'?'AM/PM':'24H')
+            )
+          )
+        )
+      )
+    ),
    /* ── Nav order ── */
 h('div', { className: 'settings-section' },
   h('div', { 
@@ -5134,7 +5174,14 @@ function calDaysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
 function calFirstDow(y, m)    { return new Date(y, m, 1).getDay(); }
 function calDateISO(y, m, d)  { return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
 function calTodayISO()        { const n=new Date(); return calDateISO(n.getFullYear(),n.getMonth(),n.getDate()); }
-function calFmtTime(hhmm)     { if(!hhmm) return ''; const [h,m]=hhmm.split(':'); const hh=parseInt(h); return `${hh>12?hh-12:hh||12}:${m} ${hh>=12?'下午':'上午'}`; }
+function calFmtTime(hhmm)     {
+  if(!hhmm) return '';
+  const [h,m]=hhmm.split(':');
+  const hh=parseInt(h);
+  const use24 = (localStorage.getItem('timeFormat')||'ampm') === '24h';
+  if(use24) return `${String(hh).padStart(2,'0')}:${m}`;
+  return `${hh>12?hh-12:hh||12}:${m} ${hh>=12?'下午':'上午'}`;
+}
 
 /* determine if an event (with possible repeat) falls on a given ISO date */
 function calEventOnDate(ev, iso) {
