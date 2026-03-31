@@ -5588,11 +5588,6 @@ function Calendar() {
     /* ── header ── */
     h('div', { className: 'page-header' },
       h('div', { className: 'section-title' }, '行事曆'),
-      h('button', {
-        className: 'fab',
-        style: { position: 'relative', bottom: 'auto', right: 'auto', width: '36px', height: '36px', fontSize: '20px' },
-        onClick: () => setModal('add')
-      }, '+')
     ),
 
     /* ── view tabs ── */
@@ -6180,12 +6175,32 @@ function Calculator(){
       setExpr(''); setDisplay('0'); setJustEvaled(false); return;
     }
     if(val === 'CE') {
-      // 刪除最後一個字元
-      const next = display.slice(0,-1) || '0';
-      setDisplay(next);
-      if(!justEvaled) setExpr(p => p.slice(0,-1));
-      return;
+  if(justEvaled) {
+    // 剛算完，CE 清掉結果，回到初始
+    setExpr(''); setDisplay('0'); setJustEvaled(false); return;
+  }
+  if(display !== '0' && display !== '') {
+    // display 還有內容，退一位
+    const next = display.slice(0, -1) || '0';
+    setDisplay(next);
+  } else {
+    // display 已空，退回去刪 expr 最後的運算子或數字
+    // 找 expr 最後一個運算子的位置
+    const ops = ['+', '-', '×', '÷'];
+    const lastOpIdx = Math.max(...ops.map(op => expr.lastIndexOf(op)));
+    if(lastOpIdx >= 0) {
+      // 把運算子前的數字重新放回 display
+      const newExpr = expr.slice(0, lastOpIdx);
+      const restored = expr.slice(lastOpIdx + 1) || '0';
+      setExpr(newExpr);
+      setDisplay(restored);
+    } else {
+      // 沒有運算子，整個清掉
+      setExpr(''); setDisplay('0');
     }
+  }
+  return;
+}
     if(val === '=') {
       const fullExpr = justEvaled ? display : (expr + display);
       const result = safeEval(fullExpr);
