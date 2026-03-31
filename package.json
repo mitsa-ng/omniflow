@@ -1,7 +1,7 @@
 {
   "name": "omniflow",
-  "version": "1.5.5",
-  "author": "YourName",
+  "version": "1.5.7",
+  "author": "Nati",
   "description": "OmniFlow 模組化個人助理",
   "main": "main.js",
   "scripts": {
