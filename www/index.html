@@ -2424,7 +2424,7 @@ function Schedule({bossMode}){
       h('div',{className:'sched-conflict-icon'},'⚠️'),
       h('div',{className:'sched-conflict-body'},
         h('div',{className:'sched-conflict-title'},'時間衝突！與以下課程重疊：'),
-        saveConflict.map(c=>h('div',{key:c.id,className:'sched-conflict-item'},`▸ ${c.title}　${c.startTime}–${c.endTime}`))
+        saveConflict.map(c=>h('div',{key:c.id,className:'sched-conflict-item'},`▸ ${c.title}　${calFmtTime(c.startTime)}–${calFmtTime(c.endTime)}`))
       ),
       h('button',{style:{background:'none',border:'none',color:'var(--text3)',cursor:'pointer',padding:'0 4px',fontSize:'16px'},onClick:()=>setSaveConflict(null)},'×')
     ),
@@ -2441,7 +2441,7 @@ function Schedule({bossMode}){
                 border:'1px solid rgba(255,107,107,0.3)',flexShrink:0,
               }},'⚠ 時間衝突')
             ),
-            h('div',{className:'sched-time'},`${e.startTime} – ${e.endTime}`),
+            h('div',{className:'sched-time'},`${calFmtTime(e.startTime)} – ${calFmtTime(e.endTime)}`),
             e.location&&h('div',{className:'sched-loc'},`📍 ${e.location}`),
             e.alarmMinutesBefore>0&&h('div',{style:{marginTop:'4px'}},h('span',{className:'alarm-badge'},`🔔 提前 ${e.alarmMinutesBefore} 分鐘`))
           ),
@@ -2461,10 +2461,16 @@ function Schedule({bossMode}){
         ),
         h('div',{className:'form-row'},
           h('div',{className:'form-group'},
-            h('label',{className:'form-label'},'開始'),
+            h('label',{className:'form-label'},
+              '開始',
+              form.startTime&&h('span',{style:{marginLeft:'8px',fontSize:'11px',fontWeight:'700',color:'var(--accent)',fontFamily:'DM Mono,monospace'}},calFmtTime(form.startTime))
+            ),
             h('input',{className:'form-input',type:'time',value:form.startTime,onChange:e=>{ff('startTime',e.target.value);setTimeError('');}})),
           h('div',{className:'form-group'},
-            h('label',{className:'form-label'},'結束'),
+            h('label',{className:'form-label'},
+              '結束',
+              form.endTime&&h('span',{style:{marginLeft:'8px',fontSize:'11px',fontWeight:'700',color:'var(--accent)',fontFamily:'DM Mono,monospace'}},calFmtTime(form.endTime))
+            ),
             h('input',{className:'form-input',type:'time',value:form.endTime,onChange:e=>{ff('endTime',e.target.value);setTimeError('');}}))),
         timeError&&h('div',{style:{fontSize:'12px',color:'var(--danger)',marginTop:'-8px',marginBottom:'8px',fontWeight:'600',padding:'6px 10px',background:'rgba(255,107,107,0.08)',borderRadius:'6px',border:'1px solid rgba(255,107,107,0.25)'}},timeError),
         h('div',{className:'form-group'},h('label',{className:'form-label'},'地點（選填）'),h('input',{className:'form-input',type:'text',placeholder:'例：理學院 101',value:form.location,onChange:e=>ff('location',e.target.value)})),
@@ -5258,11 +5264,17 @@ function CalEventModal({ initial, onSave, onDelete, onClose }) {
       /* 時間（非全天才顯示）*/
       !allDay && h('div', { className: 'form-row' },
         h('div', { className: 'form-group' },
-          h('label', { className: 'form-label' }, '開始'),
+          h('label', { className: 'form-label' },
+            '開始',
+            startT && h('span', { style: { marginLeft: '8px', fontSize: '11px', fontWeight: '700', color: 'var(--accent)', fontFamily: 'DM Mono,monospace' } }, calFmtTime(startT))
+          ),
           h('input', { type: 'time', className: 'form-input', value: startT, onChange: e => setStartT(e.target.value) })
         ),
         h('div', { className: 'form-group' },
-          h('label', { className: 'form-label' }, '結束'),
+          h('label', { className: 'form-label' },
+            '結束',
+            endT && h('span', { style: { marginLeft: '8px', fontSize: '11px', fontWeight: '700', color: 'var(--accent)', fontFamily: 'DM Mono,monospace' } }, calFmtTime(endT))
+          ),
           h('input', { type: 'time', className: 'form-input', value: endT, onChange: e => setEndT(e.target.value) })
         )
       ),
@@ -5467,7 +5479,7 @@ function CalDayView({ dateISO, events, onNavigate, onClickEvent }) {
       hours.map(h24 =>
         h('div', { key: h24, className: 'cal-hour-row' },
           h('div', { className: 'cal-hour-label' },
-            h24 === 0 ? '' : `${h24 > 12 ? h24-12 : h24}${h24 >= 12 ? 'pm' : 'am'}`
+            h24 === 0 ? '' : calFmtTime(`${String(h24).padStart(2,'0')}:00`)
           ),
           h('div', { className: 'cal-hour-track cal-hour-track' + (h24 < 23 ? ' half-line' : '') },
             /* render events that start in this hour */
@@ -5494,7 +5506,7 @@ function CalDayView({ dateISO, events, onNavigate, onClickEvent }) {
                   onClick: () => onClickEvent(ev)
                 },
                   ev.title,
-                  h('div', { style: { fontSize: '9px', opacity: .8, marginTop: '1px' } }, `${ev.startTime}–${ev.endTime || ''}`)
+                  h('div', { style: { fontSize: '9px', opacity: .8, marginTop: '1px' } }, `${calFmtTime(ev.startTime)}–${calFmtTime(ev.endTime) || ''}`)
                 );
               })
           )
@@ -5552,8 +5564,7 @@ function CalAgendaView({ events, onClickEvent, onAdd }) {
             h('div', { className: 'cal-agenda-info' },
               h('div', { className: 'cal-agenda-title' }, ev.title),
               h('div', { className: 'cal-agenda-meta' },
-                ev.allDay ? '全天' : `${ev.startTime}${ev.endTime ? ' – ' + ev.endTime : ''}`,
-                ev.location ? ` · ${ev.location}` : ''
+ev.allDay ? '全天' : `${calFmtTime(ev.startTime)}${ev.endTime ? ' – ' + calFmtTime(ev.endTime) : ''}`,                ev.location ? ` · ${ev.location}` : ''
               ),
               h('div', { className: 'cal-agenda-tags' },
                 h('span', {
