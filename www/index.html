@@ -3427,6 +3427,7 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
   const [pasteText, setPasteText] = React.useState('');
   const [showMergeModal, setShowMergeModal] = React.useState(false);
   const [mergePreview, setMergePreview] = React.useState(null);
+  const [showPushConfirm, setShowPushConfirm] = React.useState(false);
   const [importPreview,setImportPreview]=useState(null);
   const [showImportConfirm,setShowImportConfirm]=useState(false);
   const [exportConfirmPending,setExportConfirmPending]=useState(null);
@@ -3854,8 +3855,26 @@ const driveDownload = async (token, fileId) => {
   return await r.text();
 };
 
-  /* 上傳（Push）*/
-  const handlePush = async () => {
+  /* 上傳（Push）— 先顯示確認視窗（含雲端摘要對比） */
+  // null = 載入中, false = 雲端無備份, object = 雲端摘要資料
+  const [cloudPushSummary, setCloudPushSummary] = React.useState(null);
+
+  const PUSH_COMPARE_KEYS = [
+    { k: 'transactions', lbl: '記帳' },
+    { k: 'todos',        lbl: '待辦' },
+    { k: 'notes',        lbl: '筆記' },
+    { k: 'events',       lbl: '課表' },
+  ];
+
+  const getLocalPushCounts = () => {
+    const local = buildPayload();
+    const result = {};
+    PUSH_COMPARE_KEYS.forEach(({ k }) => { result[k] = (local.data[k] || []).length; });
+    return result;
+  };
+
+  const doPush = async () => {
+    setShowPushConfirm(false);
     setSyncStatus('loading'); setSyncMsg('正在上傳到 Google Drive…');
     try {
       const json = JSON.stringify(buildPayload());
@@ -3871,6 +3890,41 @@ const driveDownload = async (token, fileId) => {
       DB.set('syncLastTime', t); setSyncLastTime(t);
       setSyncStatus('ok'); setSyncMsg('✅ 已上傳到 Google Drive');
     } catch(e) { setSyncStatus('error'); setSyncMsg('❌ 上傳失敗：' + (e.message||'未知錯誤')); }
+  };
+
+  const handlePush = async () => {
+    setCloudPushSummary(null); // 重置為「載入中」
+    setShowPushConfirm(true);
+    try {
+      let cloudCounts = false; // 預設：雲端無備份
+      if (IS_ELECTRON) {
+        const result = await window.electronAPI.gdrivePull();
+        if (result.ok) {
+          const cloud = JSON.parse(result.content);
+          if (cloud._app === 'OmniFlow' && cloud.data) {
+            cloudCounts = {};
+            PUSH_COMPARE_KEYS.forEach(({ k }) => { cloudCounts[k] = (cloud.data[k] || []).length; });
+          }
+        }
+      } else {
+        try {
+          const token = await getMobileAccessToken();
+          const fId   = await driveGetFolder(token);
+          const file  = await driveFindFile(token, fId);
+          if (file) {
+            const content = await driveDownload(token, file.id);
+            const cloud = JSON.parse(content);
+            if (cloud._app === 'OmniFlow' && cloud.data) {
+              cloudCounts = {};
+              PUSH_COMPARE_KEYS.forEach(({ k }) => { cloudCounts[k] = (cloud.data[k] || []).length; });
+            }
+          }
+        } catch(_) { /* token 失效等情況，視為無雲端備份 */ }
+      }
+      setCloudPushSummary(cloudCounts);
+    } catch(_) {
+      setCloudPushSummary(false); // 抓取失敗也顯示「無備份」
+    }
   };
 
   /* 下載並合併（Pull）*/
@@ -4618,7 +4672,63 @@ CAN_SYNC && h('div', { className: 'settings-section' },
           h('button',{className:'btn-cancel',onClick:()=>{setShowImportConfirm(false);setImportPreview(null);}},'取消')
         )
       ),
-
+        /* ── 上傳確認 Modal ── */
+showPushConfirm && h('div', { className: 'modal-overlay', onClick: () => setShowPushConfirm(false) },
+  h('div', { className: 'modal', onClick: e => e.stopPropagation() },
+    h('div', { className: 'modal-title' }, '⬆️ 確認上傳到雲端'),
+    h('div', { style: { fontSize: '13px', color: 'var(--text2)', marginBottom: '14px', lineHeight: '1.7' } },
+      '上傳會', h('strong', null, '完全覆蓋'), '雲端現有備份，此操作無法復原。',
+      h('br'), '請確認本機與雲端的資料差異後再繼續。'
+    ),
+    /* 雙欄對比表格 */
+    h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '14px' } },
+      /* 本機欄 */
+      h('div', { style: { background: 'var(--surface2)', borderRadius: '10px', padding: '10px 12px', border: '1px solid var(--border)' } },
+        h('div', { style: { fontSize: '11px', fontWeight: '700', color: 'var(--accent)', marginBottom: '8px', letterSpacing: '0.5px' } }, '📱 本機'),
+        (()=>{
+          const local = getLocalPushCounts();
+          return PUSH_COMPARE_KEYS.map(({ k, lbl }) =>
+            h('div', { key: k, style: { display: 'flex', justifyContent: 'space-between', fontSize: '12px', padding: '3px 0', borderBottom: '1px solid var(--border)' } },
+              h('span', { style: { color: 'var(--text2)' } }, lbl),
+              h('span', { style: { fontWeight: '700', color: 'var(--text)', fontFamily: 'DM Mono,monospace' } }, local[k])
+            )
+          );
+        })()
+      ),
+      /* 雲端欄 */
+      h('div', { style: { background: 'var(--surface2)', borderRadius: '10px', padding: '10px 12px', border: '1px solid var(--border)' } },
+        h('div', { style: { fontSize: '11px', fontWeight: '700', color: 'var(--text3)', marginBottom: '8px', letterSpacing: '0.5px' } }, '☁️ 雲端'),
+        cloudPushSummary === null
+          ? h('div', { style: { fontSize: '12px', color: 'var(--text3)', padding: '10px 0', textAlign: 'center' } }, '載入中…')
+          : cloudPushSummary === false
+            ? h('div', { style: { fontSize: '12px', color: 'var(--text3)', padding: '10px 0', textAlign: 'center' } }, '（尚無備份）')
+            : PUSH_COMPARE_KEYS.map(({ k, lbl }) => {
+                const local = getLocalPushCounts();
+                const cloudVal = cloudPushSummary[k];
+                const localVal = local[k];
+                const isLess = localVal < cloudVal;
+                return h('div', { key: k, style: { display: 'flex', justifyContent: 'space-between', fontSize: '12px', padding: '3px 0', borderBottom: '1px solid var(--border)' } },
+                  h('span', { style: { color: 'var(--text2)' } }, lbl),
+                  h('span', { style: { fontWeight: '700', fontFamily: 'DM Mono,monospace', color: isLess ? 'var(--danger, #ff6b6b)' : 'var(--text)' } },
+                    cloudVal,
+                    isLess && h('span', { style: { fontSize: '10px', marginLeft: '3px' } }, '▲')
+                  )
+                );
+              })
+      )
+    ),
+    /* 本機筆數少於雲端時顯示警告 */
+    cloudPushSummary && cloudPushSummary !== false && (()=>{
+      const local = getLocalPushCounts();
+      const anyLess = PUSH_COMPARE_KEYS.some(({ k }) => local[k] < cloudPushSummary[k]);
+      return anyLess && h('div', { style: { fontSize: '12px', color: 'var(--danger, #ff6b6b)', background: 'rgba(255,107,107,0.1)', borderRadius: '8px', padding: '8px 12px', marginBottom: '12px', lineHeight: '1.6' } },
+        '⚠️ 本機部分資料量少於雲端，上傳後雲端較多的資料將遺失。建議先「從雲端合併」再上傳。'
+      );
+    })(),
+    h('button', { className: 'btn-primary', style: { marginTop: '4px' }, onClick: doPush }, '確認上傳，覆蓋雲端'),
+    h('button', { className: 'btn-cancel', onClick: () => setShowPushConfirm(false) }, '取消')
+  )
+),
       /* ── 雲端合併確認 Modal ── */
       showMergeModal&&mergePreview&&h('div',{className:'modal-overlay sync-merge-modal'},
         h('div',{className:'modal'},
