@@ -58,7 +58,7 @@ body{background:var(--bg);}
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--border);
-  background: #0e0f11;
+  background: var(--surface);
   flex-shrink: 0;
   position: sticky;
   top: 0;
@@ -73,6 +73,7 @@ body{background:var(--bg);}
 .header-logo {
   font-size: 20px;
   font-weight: 800;
+  color: var(--text);
   letter-spacing: -0.5px;
   /* 確保 Logo 在剩餘的 60px 空間內垂直居中 */
   height: var(--header-h);
@@ -1626,7 +1627,7 @@ function App(){
     ),
 
     h('header',{className:'header'},
-      h('div',{className:'header-logo'},'Omni',h('span',null,'Flow')),
+      h('div', {className:'header-logo'},'Omni', h('span', null, 'Flow')),
       h('div',{className:'header-time'},clockHM)
     ),
 
