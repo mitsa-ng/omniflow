@@ -598,6 +598,147 @@ textarea.form-input{resize:vertical;min-height:100px;line-height:1.6;}
 .note-color-btn{width:28px;height:28px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all 0.15s;}
 .note-color-btn.selected{border-color:var(--text);transform:scale(1.15);}
 
+
+/* ══════════════════════════════════════════
+   MUSIC PLAYER CSS
+══════════════════════════════════════════ */
+.music-page{display:flex;flex-direction:column;gap:0;}
+
+/* ── Now Playing Card ── */
+.music-now{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;padding:24px 20px 20px;margin-bottom:16px;
+  display:flex;flex-direction:column;align-items:center;gap:16px;
+  position:relative;overflow:hidden;
+}
+.music-now::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at top,rgba(var(--accent-rgb),0.08) 0%,transparent 65%);
+  pointer-events:none;
+}
+.music-album-art{
+  width:140px;height:140px;border-radius:16px;
+  background:var(--surface2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:52px;flex-shrink:0;
+  box-shadow:0 8px 32px rgba(0,0,0,0.35);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;
+  transition:transform 0.3s ease;
+}
+.music-album-art.playing{animation:music-spin-slow 20s linear infinite;}
+@keyframes music-spin-slow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media(min-width:600px){.music-album-art{width:180px;height:180px;}}
+
+.music-track-info{text-align:center;width:100%;}
+.music-track-title{
+  font-size:18px;font-weight:800;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:100%;
+}
+.music-track-artist{font-size:13px;color:var(--text2);margin-top:4px;}
+
+/* ── Progress bar ── */
+.music-progress-wrap{width:100%;display:flex;flex-direction:column;gap:4px;}
+.music-progress-track{
+  width:100%;height:4px;border-radius:2px;background:var(--border);
+  cursor:pointer;position:relative;
+}
+.music-progress-fill{
+  height:100%;border-radius:2px;background:var(--accent);
+  pointer-events:none;transition:width 0.1s linear;
+}
+.music-progress-times{
+  display:flex;justify-content:space-between;
+  font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);
+}
+
+/* ── Controls ── */
+.music-controls{display:flex;align-items:center;justify-content:center;gap:12px;}
+.music-ctrl-btn{
+  width:44px;height:44px;border-radius:50%;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text2);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all 0.15s;flex-shrink:0;
+}
+.music-ctrl-btn:hover{border-color:var(--accent);color:var(--accent);}
+.music-ctrl-btn.active{background:rgba(var(--accent-rgb),0.12);border-color:var(--accent);color:var(--accent);}
+.music-ctrl-btn.play{
+  width:56px;height:56px;background:var(--accent);color:var(--accent-fg);
+  border:none;box-shadow:0 4px 20px rgba(var(--accent-rgb),0.4);
+}
+.music-ctrl-btn.play:hover{opacity:0.88;}
+.music-ctrl-btn:active{transform:scale(0.92);}
+
+/* ── Volume ── */
+.music-volume-row{display:flex;align-items:center;gap:8px;width:100%;}
+.music-vol-icon{color:var(--text3);flex-shrink:0;}
+.music-vol-slider{
+  flex:1;-webkit-appearance:none;appearance:none;
+  height:4px;border-radius:2px;background:var(--border);outline:none;cursor:pointer;
+}
+.music-vol-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:14px;height:14px;border-radius:50%;
+  background:var(--accent);cursor:pointer;
+}
+
+/* ── Library / Queue tabs ── */
+.music-lib-tabs{display:flex;gap:6px;margin-bottom:12px;}
+.music-lib-tab{
+  padding:6px 16px;border-radius:20px;border:1px solid var(--border);
+  background:transparent;color:var(--text2);
+  font-family:'Syne',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all 0.15s;
+}
+.music-lib-tab.active{background:rgba(var(--accent-rgb),0.12);border-color:var(--accent);color:var(--accent);}
+
+/* ── Import buttons ── */
+.music-import-row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.music-import-btn{
+  display:flex;align-items:center;gap:6px;padding:8px 14px;
+  border-radius:10px;border:1px solid var(--border);background:var(--surface2);
+  color:var(--text2);font-family:'Syne',sans-serif;font-size:12px;font-weight:600;
+  cursor:pointer;transition:all 0.15s;
+}
+.music-import-btn:hover{border-color:var(--accent);color:var(--accent);}
+.music-import-btn svg{width:14px;height:14px;flex-shrink:0;}
+
+/* ── Track list ── */
+.music-track-list{display:flex;flex-direction:column;gap:6px;}
+.music-track-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border-radius:10px;background:var(--surface2);border:1px solid var(--border);
+  cursor:pointer;transition:all 0.15s;
+}
+.music-track-item:hover{border-color:rgba(var(--accent-rgb),0.4);}
+.music-track-item.active{
+  background:rgba(var(--accent-rgb),0.08);border-color:rgba(var(--accent-rgb),0.4);
+}
+.music-track-num{
+  font-family:'DM Mono',monospace;font-size:12px;color:var(--text3);
+  width:20px;text-align:center;flex-shrink:0;
+}
+.music-track-num.playing{color:var(--accent);}
+.music-track-body{flex:1;min-width:0;}
+.music-track-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.music-track-meta{font-size:11px;color:var(--text2);margin-top:1px;font-family:'DM Mono',monospace;}
+.music-track-dur{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;flex-shrink:0;}
+.music-track-del{
+  width:26px;height:26px;border-radius:7px;border:none;
+  background:transparent;color:var(--text3);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:13px;
+  transition:all 0.15s;flex-shrink:0;
+}
+.music-track-del:hover{background:rgba(255,107,107,0.12);color:var(--danger);}
+
+/* ── Empty state ── */
+.music-empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;padding:48px 24px;text-align:center;
+}
+.music-empty-icon{font-size:48px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;}
+.music-empty-text{font-size:14px;color:var(--text2);line-height:1.6;}
+
+
 /* ── Wheel spinner ── */
 .wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:20px;padding:8px 0;}
 .wheel-canvas-wrap{position:relative;width:280px;height:280px;}
@@ -1293,8 +1434,10 @@ const ALL_MODULES=[
   {id:'browser',label:'瀏覽器',icon:'browser'},
   {id:'settings',label:'設定',icon:'gear'},
   {id:'calendar',label:'行事曆',icon:'cal2'},
+  { id: 'music', label: '音樂', icon: 'music' }
 ];
-const DEFAULT_NAV_ORDER=['dashboard','accounting','schedule','calendar','todo','notes','wheel','calc','clock','browser','settings'];
+const DEFAULT_NAV_ORDER=['dashboard','accounting','music'
+,'schedule','calendar','todo','notes','wheel','calc','clock','browser','settings'];
 
 /* ── SVG Icons ── */
 const SVG_PATHS={
@@ -1320,6 +1463,11 @@ const SVG_PATHS={
   {tag:'circle',cx:'8',cy:'15',r:'1',fill:'currentColor',stroke:'none'},
   {tag:'circle',cx:'12',cy:'15',r:'1',fill:'currentColor',stroke:'none'},
   {tag:'circle',cx:'16',cy:'15',r:'1',fill:'currentColor',stroke:'none'},
+],
+music: [
+  {tag:'path', d:'M9 18V5l12-2v13'},
+  {tag:'circle', cx:'6', cy:'18', r:'3'},
+  {tag:'circle', cx:'18', cy:'16', r:'3'},
 ],
 };
 const Ic=({d,size=20,color})=>h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:color||'currentColor',strokeWidth:'2',strokeLinecap:'round',strokeLinejoin:'round',style:{width:size,height:size,flexShrink:0}},
@@ -1426,6 +1574,22 @@ const Notify = {
 };
 
 function App(){
+/* ── 音樂播放器持久狀態（提升到 App，避免切 tab 重置）── */
+/* ── 音樂播放器持久狀態（提升到 App，避免切 tab 重置）── */
+const audioRef = useRef(null);
+const [musicLibrary, setMusicLibrary] = useState(() => DB.get('musicLibrary', []));
+const [musicQueue,   setMusicQueue]   = useState(() => DB.get('musicQueue', []));
+const [musicCurrent, setMusicCurrent] = useState(() => DB.get('musicCurrent', null));
+const [musicPlaying, setMusicPlaying] = useState(false);
+const [musicTime,    setMusicTime]    = useState(0);
+const [musicDuration,setMusicDuration]= useState(0);
+const [musicVolume,  setMusicVolume]  = useState(() => DB.get('musicVolume', 0.8));
+const [musicRepeat,  setMusicRepeat]  = useState(() => DB.get('musicRepeat', 'none'));
+const [musicShuffle, setMusicShuffle] = useState(() => DB.get('musicShuffle', false));
+const musicStateRef = useRef({
+  library: [], queue: [], currentId: null,
+  repeat: 'none', shuffle: false,
+});  // 同 pomoStateRef 模式，給 event handler 用
   const [tab,setTab]=useState('dashboard');
   const [clockHM,setClockHM]=useState('');
   const [clockFull,setClockFull]=useState('');
@@ -1593,6 +1757,126 @@ function App(){
     const id=setInterval(check,15000); check(); return ()=>clearInterval(id);
   },[]);
 
+/* ── Audio 實體初始化（只執行一次）── */
+useEffect(() => {
+  const audio = new Audio();
+  audio.volume = DB.get('musicVolume', 0.8);
+  audioRef.current = audio;
+
+  /* 播放進度 */
+  audio.ontimeupdate = () => setMusicTime(audio.currentTime);
+
+  /* 總長度就緒 */
+  audio.ondurationchange = () => {
+    if (isFinite(audio.duration)) setMusicDuration(audio.duration);
+  };
+
+  /* 播放 / 暫停狀態同步 */
+  audio.onplay  = () => setMusicPlaying(true);
+  audio.onpause = () => setMusicPlaying(false);
+
+  /* 播完自動下一首 */
+  audio.onended = () => {
+    const { repeat, shuffle, queue, currentId } = musicStateRef.current;
+    if (repeat === 'one') {
+      audio.currentTime = 0;
+      audio.play();
+      return;
+    }
+    if (queue.length === 0) return;
+    const idx = queue.indexOf(currentId);
+    let nextIdx;
+    if (shuffle) {
+      /* 隨機，但不重複播同一首 */
+      const pool = queue.filter(id => id !== currentId);
+      if (pool.length === 0) { if (repeat === 'all') { audio.currentTime = 0; audio.play(); } return; }
+      nextIdx = queue.indexOf(pool[Math.floor(Math.random() * pool.length)]);
+    } else {
+      nextIdx = idx + 1;
+      if (nextIdx >= queue.length) {
+        if (repeat === 'all') nextIdx = 0;
+        else return; /* 播到底，停止 */
+      }
+    }
+    const nextId = queue[nextIdx];
+    const nextTrack = musicStateRef.current.library.find(t => t.id === nextId);
+    if (!nextTrack) return;
+    /* 更新狀態並播放 */
+    setMusicCurrent(nextId);
+    DB.set('musicCurrent', nextId);
+    audio.src = nextTrack.src; /* Electron: file:// path；Capacitor: Filesystem URI */
+    audio.play().catch(() => {});
+  };
+
+  /* 錯誤處理（檔案搬移或刪除） */
+  audio.onerror = () => {
+    console.warn('[Music] 無法載入音訊，跳過');
+    audio.onended?.();
+  };
+
+  /* 啟動時恢復上次播放位置（但不自動播放） */
+  const lastId = DB.get('musicCurrent', null);
+  if (lastId) {
+    const lib = DB.get('musicLibrary', []);
+    const track = lib.find(t => t.id === lastId);
+    if (track) {
+      audio.src = track.src;
+      audio.load();
+      /* 等 metadata 載入後跳到上次位置 */
+      audio.onloadedmetadata = () => {
+        const savedTime = DB.get('musicSavedTime', 0);
+        if (savedTime > 0) audio.currentTime = savedTime;
+        audio.onloadedmetadata = null;
+      };
+    }
+  }
+
+  return () => {
+    /* 儲存播放位置，下次啟動恢復 */
+    DB.set('musicSavedTime', audio.currentTime);
+    audio.pause();
+    audio.src = '';
+  };
+}, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+/* ── Media Session（通知列 / 鎖定畫面控制）── */
+useEffect(() => {
+  if (!('mediaSession' in navigator) || !musicCurrent) return;
+  const track = musicLibrary.find(t => t.id === musicCurrent);
+  if (!track) return;
+
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title:  track.title  || '未知曲目',
+    artist: track.artist || '未知歌手',
+    album:  track.album  || '',
+  });
+
+  const audio = audioRef.current;
+  if (!audio) return;
+
+  const playNext = () => audio.onended?.();
+  const playPrev = () => {
+    const { queue, currentId, library } = musicStateRef.current;
+    const idx = queue.indexOf(currentId);
+    if (idx <= 0) return;
+    const prevId = queue[idx - 1];
+    const prevTrack = library.find(t => t.id === prevId);
+    if (!prevTrack) return;
+    setMusicCurrent(prevId);
+    DB.set('musicCurrent', prevId);
+    audio.src = prevTrack.src;
+    audio.play().catch(() => {});
+  };
+
+  navigator.mediaSession.setActionHandler('play',          () => audio.play());
+  navigator.mediaSession.setActionHandler('pause',         () => audio.pause());
+  navigator.mediaSession.setActionHandler('nexttrack',     playNext);
+  navigator.mediaSession.setActionHandler('previoustrack', playPrev);
+  navigator.mediaSession.setActionHandler('seekto', d => {
+    if (isFinite(d.seekTime)) audio.currentTime = d.seekTime;
+  });
+}, [musicCurrent, musicLibrary]);
+
   const changeTheme=t=>{setTheme(t);DB.set('theme',t);};
   const updateCustomTheme=patch=>{const n={...customTheme,...patch};setCustomTheme(n);DB.set('customTheme',n);};
   const updateNavOrder=o=>{setNavOrder(o);DB.set('navOrder',o);};
@@ -1610,7 +1894,7 @@ function App(){
   const mobileMain=nonSettings.slice(0,4);
   const moreItems=nonSettings.slice(4);
   const settingsMod=ALL_MODULES.find(m=>m.id==='settings');
-  const MOD_EMOJI={dashboard:'🏠',calendar:'📅',accounting:'💳',schedule:'📅',todo:'✅',notes:'📝',wheel:'🎯',calc:'🔢',clock:'🕐',browser:'🌐',settings:'⚙️'};
+  const MOD_EMOJI={dashboard:'🏠', music:'🎵',calendar:'📅',accounting:'💳',schedule:'📅',todo:'✅',notes:'📝',wheel:'🎯',calc:'🔢',clock:'🕐',browser:'🌐',settings:'⚙️'};
 
   const goTo=id=>{setTab(id);setShowMore(false);};
 
@@ -1657,6 +1941,18 @@ function App(){
         }),
         tab==='calendar' && h(Calendar),
         tab==='browser'    && h(Browser),
+        tab==='music' && h(Music, {
+  audioRef,
+  musicLibrary,  setMusicLibrary,
+  musicQueue,    setMusicQueue,
+  musicCurrent,  setMusicCurrent,
+  musicPlaying,  setMusicPlaying,
+  musicTime,     setMusicTime,
+  musicDuration, setMusicDuration,
+  musicVolume,   setMusicVolume,
+  musicRepeat,   setMusicRepeat,
+  musicShuffle,  setMusicShuffle,
+}),
         tab==='settings'   && h(Settings,{theme,changeTheme,customTheme,updateCustomTheme,navOrder,updateNavOrder,bossMode,toggleBossMode}),
       )
     ),
@@ -6650,6 +6946,600 @@ if (browser) {
         loadedUrl&&!blocked&&!IS_CAPACITOR&&h('div',{className:'browser-status'},loadedUrl)
       )
     )
+  );
+}
+
+/* ══════════════════════════════════════════
+   MUSIC PLAYER
+══════════════════════════════════════════ */
+function Music({
+  audioRef,
+  musicLibrary,  setMusicLibrary,
+  musicQueue,    setMusicQueue,
+  musicCurrent,  setMusicCurrent,
+  musicPlaying,  setMusicPlaying,
+  musicTime,     setMusicTime,
+  musicDuration, setMusicDuration,
+  musicVolume,   setMusicVolume,
+  musicRepeat,   setMusicRepeat,
+  musicShuffle,  setMusicShuffle,
+}) {
+  /* ── 平台偵測（與 Browser 組件同模式）── */
+  const IS_ELECTRON  = typeof window !== 'undefined' && !!window.electronAPI?.isElectron;
+  const IS_CAPACITOR = typeof window !== 'undefined' && !!(window.Capacitor?.isNative);
+
+  /* ── 本地 UI 狀態 ── */
+  const [libTab, setLibTab] = useState('library'); // 'library' | 'queue'
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef(null);
+
+  /* ── Ref 同步（供 audio.onended 使用）── */
+  const musicStateRef_local = useRef({});
+  useEffect(() => {
+    /* App 層的 musicStateRef 是私有的，這裡直接存到 audio element 自訂屬性 */
+    const audio = audioRef.current;
+    if (audio) {
+      audio._mLibrary = musicLibrary;
+      audio._mQueue   = musicQueue;
+      audio._mCurrent = musicCurrent;
+      audio._mRepeat  = musicRepeat;
+      audio._mShuffle = musicShuffle;
+    }
+  }, [musicLibrary, musicQueue, musicCurrent, musicRepeat, musicShuffle]);
+
+  /* ── 工具函式 ── */
+  const fmtTime = s => {
+    if (!s || !isFinite(s)) return '0:00';
+    const m = Math.floor(s / 60);
+    const sec = String(Math.floor(s % 60)).padStart(2, '0');
+    return `${m}:${sec}`;
+  };
+
+  /* ── 播放指定 track ── */
+  const playTrack = useCallback((trackId, queue) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const lib = queue || musicLibrary;
+    const track = lib.find(t => t.id === trackId);
+    if (!track) return;
+    setMusicCurrent(trackId);
+    DB.set('musicCurrent', trackId);
+    audio.src = track.src;
+    audio.play().catch(e => console.warn('[Music] play failed:', e));
+  }, [musicLibrary]);
+
+  /* ── 播放 / 暫停 ── */
+  const togglePlay = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (!musicCurrent && musicLibrary.length > 0) {
+      /* 尚未選曲，自動播第一首 */
+      const firstId = musicQueue.length > 0 ? musicQueue[0] : musicLibrary[0].id;
+      playTrack(firstId);
+      return;
+    }
+    if (musicPlaying) audio.pause();
+    else audio.play().catch(() => {});
+  };
+
+  /* ── 上一首 / 下一首 ── */
+  const skipTrack = (dir) => {
+    const audio = audioRef.current;
+    if (!audio || musicQueue.length === 0) return;
+    const idx = musicQueue.indexOf(musicCurrent);
+    let nextIdx;
+    if (dir === 'prev') {
+      nextIdx = idx <= 0 ? musicQueue.length - 1 : idx - 1;
+    } else {
+      if (musicShuffle) {
+        const pool = musicQueue.filter(id => id !== musicCurrent);
+        if (pool.length === 0) return;
+        nextIdx = musicQueue.indexOf(pool[Math.floor(Math.random() * pool.length)]);
+      } else {
+        nextIdx = idx + 1 >= musicQueue.length ? 0 : idx + 1;
+      }
+    }
+    playTrack(musicQueue[nextIdx]);
+  };
+
+  /* ── Seek ── */
+  const handleSeek = (e) => {
+    const audio = audioRef.current;
+    if (!audio || !musicDuration) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    audio.currentTime = ratio * musicDuration;
+  };
+
+  /* ── 音量 ── */
+  const handleVolume = (e) => {
+    const v = parseFloat(e.target.value);
+    setMusicVolume(v);
+    DB.set('musicVolume', v);
+    if (audioRef.current) audioRef.current.volume = v;
+  };
+
+  /* ── 切換 Repeat ── */
+  const cycleRepeat = () => {
+    const next = musicRepeat === 'none' ? 'all' : musicRepeat === 'all' ? 'one' : 'none';
+    setMusicRepeat(next);
+    DB.set('musicRepeat', next);
+  };
+
+  /* ── 切換 Shuffle ── */
+  const toggleShuffle = () => {
+    const v = !musicShuffle;
+    setMusicShuffle(v);
+    DB.set('musicShuffle', v);
+  };
+
+  /* ── 從曲庫加到播放佇列 ── */
+  const addToQueue = (trackId) => {
+    if (musicQueue.includes(trackId)) return;
+    const q = [...musicQueue, trackId];
+    setMusicQueue(q);
+    DB.set('musicQueue', q);
+  };
+
+  const removeFromQueue = (trackId) => {
+    const q = musicQueue.filter(id => id !== trackId);
+    setMusicQueue(q);
+    DB.set('musicQueue', q);
+    if (musicCurrent === trackId) {
+      const audio = audioRef.current;
+      if (audio) { audio.pause(); audio.src = ''; }
+      setMusicCurrent(null);
+      DB.set('musicCurrent', null);
+    }
+  };
+
+  /* ── 加入曲目到 library ── */
+  const addTracks = (newTracks) => {
+    /* 去重（以 src 為 key）*/
+    const existing = new Set(musicLibrary.map(t => t.src));
+    const fresh = newTracks.filter(t => !existing.has(t.src));
+    if (fresh.length === 0) return;
+    const lib = [...musicLibrary, ...fresh];
+    const q   = [...musicQueue, ...fresh.map(t => t.id)];
+    setMusicLibrary(lib);
+    setMusicQueue(q);
+    DB.set('musicLibrary', lib);
+    DB.set('musicQueue', q);
+  };
+
+  /* ── 刪除曲目 ── */
+  const deleteTrack = (trackId) => {
+    const lib = musicLibrary.filter(t => t.id !== trackId);
+    const q   = musicQueue.filter(id => id !== trackId);
+    setMusicLibrary(lib);
+    setMusicQueue(q);
+    DB.set('musicLibrary', lib);
+    DB.set('musicQueue', q);
+    if (musicCurrent === trackId) {
+      const audio = audioRef.current;
+      if (audio) { audio.pause(); audio.src = ''; }
+      setMusicCurrent(null);
+      DB.set('musicCurrent', null);
+    }
+  };
+
+  /* ─────────────────────────────────────────
+     📂 Electron 匯入：透過 electronAPI.openFileDialog
+     main.js 需要暴露：
+       ipcMain.handle('open-file-dialog', async (_, opts) => {
+         const { canceled, filePaths } = await dialog.showOpenDialog({ ...opts });
+         return canceled ? [] : filePaths;
+       });
+       contextBridge.exposeInMainWorld('electronAPI', {
+         ...existing,
+         isElectron: true,
+         openFileDialog: (opts) => ipcRenderer.invoke('open-file-dialog', opts),
+       });
+  ───────────────────────────────────────── */
+  const importFromElectron = async () => {
+    if (!window.electronAPI?.openFileDialog) {
+      alert('請在 main.js 暴露 openFileDialog IPC handler。\n（見 Music 組件的程式碼說明）');
+      return;
+    }
+    setImporting(true);
+    try {
+      const paths = await window.electronAPI.openFileDialog({
+        title: '選擇音樂檔案',
+        properties: ['openFile', 'multiSelections'],
+        filters: [{ name: 'Audio', extensions: ['mp3','m4a','flac','wav','ogg','aac','opus','wma'] }],
+      });
+      if (!paths || paths.length === 0) return;
+      const tracks = paths.map(p => {
+        const name = p.split(/[\\/]/).pop();
+        const title = name.replace(/\.[^.]+$/, '');
+        return {
+          id:     nanoid(),
+          title,
+          artist: '未知歌手',
+          album:  '',
+          src:    'file://' + p,  // Electron 可直接用 file:// 協議
+          dur:    0,
+        };
+      });
+      addTracks(tracks);
+    } catch (e) {
+      console.error('[Music] Electron import error:', e);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  /* ─────────────────────────────────────────
+     📱 Capacitor 匯入：透過 Capacitor FilePicker + Filesystem
+     需要安裝：
+       @capacitor/filesystem
+       @capawesome/capacitor-file-picker
+     並在 capacitor.config.ts 設定 permissions。
+
+     FilePicker.pickFiles → 取得 URI →
+     Filesystem.readFile({ path: uri }) → base64 →
+     Blob URL 或 data URI 供 Audio 播放
+  ───────────────────────────────────────── */
+  const importFromCapacitor = async () => {
+    const Plugins = window.Capacitor?.Plugins;
+    const FilePicker = Plugins?.FilePicker;
+    const Filesystem = Plugins?.Filesystem;
+
+    if (!FilePicker) {
+      alert('需要安裝 @capawesome/capacitor-file-picker 插件');
+      return;
+    }
+    setImporting(true);
+    try {
+      const result = await FilePicker.pickFiles({
+        types: ['audio/*'],
+        multiple: true,
+        readData: false,  // 只取 path/URI，不讀 base64（大檔案）
+      });
+      if (!result?.files?.length) return;
+
+      const tracks = [];
+      for (const file of result.files) {
+        /* file.path 是原生路徑（Android: /storage/...，iOS: /var/...）
+           audio.src 在 Capacitor WebView 裡可以直接使用 Capacitor.convertFileSrc() */
+        const nativePath = file.path;
+        const webSrc = window.Capacitor.convertFileSrc
+          ? window.Capacitor.convertFileSrc(nativePath)
+          : nativePath;
+
+        const name = (file.name || nativePath.split('/').pop() || '未知');
+        const title = name.replace(/\.[^.]+$/, '');
+        tracks.push({
+          id:     nanoid(),
+          title,
+          artist: '未知歌手',
+          album:  '',
+          src:    webSrc,
+          nativePath,   // 保存原生路徑，方便後續重建 URI
+          dur:    0,
+        });
+      }
+      addTracks(tracks);
+    } catch (e) {
+      if (e?.message?.includes('cancel')) return; // 使用者取消
+      console.error('[Music] Capacitor import error:', e);
+      alert('匯入失敗：' + (e?.message || '未知錯誤'));
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  /* ── PWA / 瀏覽器：<input type="file"> ── */
+  const importFromInput = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const tracks = files.map(file => ({
+      id:     nanoid(),
+      title:  file.name.replace(/\.[^.]+$/, ''),
+      artist: '未知歌手',
+      album:  '',
+      src:    URL.createObjectURL(file),
+      dur:    0,
+    }));
+    addTracks(tracks);
+    e.target.value = ''; // 允許重複選同一個檔案
+  };
+
+  /* ── 目前播放的 track 資訊 ── */
+  const currentTrack = musicLibrary.find(t => t.id === musicCurrent) || null;
+  const progressPct = musicDuration > 0 ? (musicTime / musicDuration) * 100 : 0;
+
+  /* ── Repeat icon label ── */
+  const repeatLabel = musicRepeat === 'one' ? '🔂' : musicRepeat === 'all' ? '🔁' : '↩️';
+
+  /* ── 判斷是否有本機 file picker ── */
+  const canElectronPick  = IS_ELECTRON && !!window.electronAPI?.openFileDialog;
+  const canCapacitorPick = IS_CAPACITOR && !!window.Capacitor?.Plugins?.FilePicker;
+
+  /* ── 渲染 ── */
+  return h('div', { className: 'music-page' },
+
+    /* Page header */
+    h('div', { className: 'page-header' },
+      h('div', { className: 'section-title' }, '音樂'),
+      h('div', { className: 'section-meta' }, musicLibrary.length + ' 首')
+    ),
+
+    /* ── Now Playing ── */
+    h('div', { className: 'music-now' },
+      /* Album art */
+      h('div', { className: `music-album-art${musicPlaying ? ' playing' : ''}` }, '🎵'),
+
+      /* Track info */
+      h('div', { className: 'music-track-info' },
+        h('div', { className: 'music-track-title' },
+          currentTrack ? currentTrack.title : '尚未選曲'
+        ),
+        h('div', { className: 'music-track-artist' },
+          currentTrack ? (currentTrack.artist || '未知歌手') : '從下方匯入或點選曲目'
+        )
+      ),
+
+      /* Progress bar */
+      h('div', { className: 'music-progress-wrap' },
+        h('div', {
+          className: 'music-progress-track',
+          onClick: handleSeek,
+        },
+          h('div', { className: 'music-progress-fill', style: { width: progressPct + '%' } })
+        ),
+        h('div', { className: 'music-progress-times' },
+          h('span', null, fmtTime(musicTime)),
+          h('span', null, fmtTime(musicDuration))
+        )
+      ),
+
+      /* Controls */
+      h('div', { className: 'music-controls' },
+        /* Shuffle */
+        h('button', {
+          className: `music-ctrl-btn${musicShuffle ? ' active' : ''}`,
+          onClick: toggleShuffle, title: '隨機播放',
+        },
+          h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', style: { width: 16, height: 16 } },
+            h('polyline', { points: '16 3 21 3 21 8' }),
+            h('line', { x1: '4', y1: '20', x2: '21', y2: '3' }),
+            h('polyline', { points: '21 16 21 21 16 21' }),
+            h('line', { x1: '15', y1: '15', x2: '21', y2: '21' })
+          )
+        ),
+        /* Prev */
+        h('button', { className: 'music-ctrl-btn', onClick: () => skipTrack('prev'), title: '上一首' },
+          h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', style: { width: 18, height: 18 } },
+            h('polygon', { points: '19 20 9 12 19 4 19 20', fill: 'currentColor', stroke: 'none' }),
+            h('line', { x1: '5', y1: '19', x2: '5', y2: '5' })
+          )
+        ),
+        /* Play/Pause */
+        h('button', { className: 'music-ctrl-btn play', onClick: togglePlay, title: musicPlaying ? '暫停' : '播放' },
+          musicPlaying
+            ? h('svg', { viewBox: '0 0 24 24', fill: 'currentColor', style: { width: 22, height: 22 } },
+                h('rect', { x: '6', y: '4', width: '4', height: '16', rx: '1' }),
+                h('rect', { x: '14', y: '4', width: '4', height: '16', rx: '1' })
+              )
+            : h('svg', { viewBox: '0 0 24 24', fill: 'currentColor', style: { width: 22, height: 22 } },
+                h('polygon', { points: '5 3 19 12 5 21 5 3' })
+              )
+        ),
+        /* Next */
+        h('button', { className: 'music-ctrl-btn', onClick: () => skipTrack('next'), title: '下一首' },
+          h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', style: { width: 18, height: 18 } },
+            h('polygon', { points: '5 4 15 12 5 20 5 4', fill: 'currentColor', stroke: 'none' }),
+            h('line', { x1: '19', y1: '5', x2: '19', y2: '19' })
+          )
+        ),
+        /* Repeat */
+        h('button', {
+          className: `music-ctrl-btn${musicRepeat !== 'none' ? ' active' : ''}`,
+          onClick: cycleRepeat, title: `重複：${musicRepeat === 'none' ? '關' : musicRepeat === 'all' ? '全部' : '單曲'}`,
+          style: { fontSize: 16 }
+        }, repeatLabel)
+      ),
+
+      /* Volume */
+      h('div', { className: 'music-volume-row' },
+        h('span', { className: 'music-vol-icon' },
+          h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', style: { width: 16, height: 16 } },
+            h('polygon', { points: '11 5 6 9 2 9 2 15 6 15 11 19 11 5' }),
+            musicVolume > 0.5 && h('path', { d: 'M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07' }),
+            musicVolume > 0 && musicVolume <= 0.5 && h('path', { d: 'M15.54 8.46a5 5 0 010 7.07' }),
+          )
+        ),
+        h('input', {
+          type: 'range', min: 0, max: 1, step: 0.01,
+          value: musicVolume,
+          className: 'music-vol-slider',
+          onChange: handleVolume,
+        })
+      )
+    ),
+
+    /* ── Library / Queue 區 ── */
+    h('div', { className: 'music-lib-tabs' },
+      h('button', {
+        className: `music-lib-tab${libTab === 'library' ? ' active' : ''}`,
+        onClick: () => setLibTab('library')
+      }, `曲庫（${musicLibrary.length}）`),
+      h('button', {
+        className: `music-lib-tab${libTab === 'queue' ? ' active' : ''}`,
+        onClick: () => setLibTab('queue')
+      }, `播放佇列（${musicQueue.length}）`)
+    ),
+
+    /* ── Import buttons ── */
+    h('div', { className: 'music-import-row' },
+      /* Electron */
+      IS_ELECTRON && h('button', {
+        className: 'music-import-btn',
+        onClick: importFromElectron,
+        disabled: importing,
+        title: '從本機選取音樂檔案（Electron）',
+      },
+        h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', style: { width: 14, height: 14 } },
+          h('path', { d: 'M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4' }),
+          h('polyline', { points: '17 8 12 3 7 8' }),
+          h('line', { x1: '12', y1: '3', x2: '12', y2: '15' })
+        ),
+        importing ? '匯入中…' : '🖥 Electron 匯入'
+      ),
+
+      /* Capacitor */
+      IS_CAPACITOR && h('button', {
+        className: 'music-import-btn',
+        onClick: importFromCapacitor,
+        disabled: importing,
+        title: '從裝置選取音樂檔案（Capacitor）',
+      },
+        h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', style: { width: 14, height: 14 } },
+          h('path', { d: 'M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4' }),
+          h('polyline', { points: '17 8 12 3 7 8' }),
+          h('line', { x1: '12', y1: '3', x2: '12', y2: '15' })
+        ),
+        importing ? '匯入中…' : '📱 裝置匯入'
+      ),
+
+      /* PWA fallback：file input */
+      !IS_ELECTRON && !IS_CAPACITOR && h('label', {
+        className: 'music-import-btn',
+        style: { cursor: 'pointer' },
+        title: '從本機選取音樂檔案（PWA）',
+      },
+        h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', style: { width: 14, height: 14 } },
+          h('path', { d: 'M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4' }),
+          h('polyline', { points: '17 8 12 3 7 8' }),
+          h('line', { x1: '12', y1: '3', x2: '12', y2: '15' })
+        ),
+        '🌐 選取檔案',
+        h('input', {
+          ref: fileInputRef,
+          type: 'file',
+          multiple: true,
+          accept: 'audio/*',
+          style: { display: 'none' },
+          onChange: importFromInput,
+        })
+      ),
+
+      /* Electron 沒有 openFileDialog 時的 fallback */
+      IS_ELECTRON && !window.electronAPI?.openFileDialog && h('label', {
+        className: 'music-import-btn',
+        style: { cursor: 'pointer', opacity: 0.7 },
+        title: '或以 file input 選取（fallback）',
+      },
+        '📂 選取檔案（fallback）',
+        h('input', {
+          type: 'file',
+          multiple: true,
+          accept: 'audio/*',
+          style: { display: 'none' },
+          onChange: importFromInput,
+        })
+      )
+    ),
+
+    /* ── Track list ── */
+    libTab === 'library'
+      ? musicLibrary.length === 0
+          ? h('div', { className: 'music-empty' },
+              h('div', { className: 'music-empty-icon' }, '🎵'),
+              h('div', { className: 'music-empty-text' },
+                IS_ELECTRON
+                  ? '點擊「Electron 匯入」\n從本機選取 MP3 / FLAC / AAC 等音樂檔案'
+                  : IS_CAPACITOR
+                  ? '點擊「裝置匯入」\n從手機選取音樂檔案'
+                  : '點擊「選取檔案」匯入音樂'
+              )
+            )
+          : h('div', { className: 'music-track-list' },
+              musicLibrary.map((track, idx) =>
+                h('div', {
+                  key: track.id,
+                  className: `music-track-item${musicCurrent === track.id ? ' active' : ''}`,
+                  onClick: () => {
+                    /* 點選後加到佇列（若不存在），再播放 */
+                    const q = musicQueue.includes(track.id) ? musicQueue : [...musicQueue, track.id];
+                    if (!musicQueue.includes(track.id)) {
+                      setMusicQueue(q); DB.set('musicQueue', q);
+                    }
+                    playTrack(track.id, musicLibrary);
+                  },
+                },
+                  h('div', {
+                    className: `music-track-num${musicCurrent === track.id ? ' playing' : ''}`,
+                  },
+                    musicCurrent === track.id && musicPlaying
+                      ? '▶'
+                      : musicCurrent === track.id
+                      ? '⏸'
+                      : String(idx + 1)
+                  ),
+                  h('div', { className: 'music-track-body' },
+                    h('div', { className: 'music-track-name' }, track.title),
+                    h('div', { className: 'music-track-meta' }, track.artist || '未知歌手')
+                  ),
+                  musicQueue.includes(track.id)
+                    ? h('button', {
+                        className: 'music-track-del',
+                        style: { color: 'var(--accent)', opacity: 0.7 },
+                        title: '從佇列移除',
+                        onClick: e => { e.stopPropagation(); removeFromQueue(track.id); },
+                      }, '✓')
+                    : h('button', {
+                        className: 'music-ctrl-btn',
+                        style: { width: 26, height: 26, fontSize: 13, border: 'none', background: 'transparent', color: 'var(--text3)' },
+                        title: '加入佇列',
+                        onClick: e => { e.stopPropagation(); addToQueue(track.id); },
+                      }, '+'),
+                  h('button', {
+                    className: 'music-track-del',
+                    title: '刪除',
+                    onClick: e => { e.stopPropagation(); deleteTrack(track.id); },
+                  }, '×')
+                )
+              )
+            )
+
+      /* ── Queue tab ── */
+      : musicQueue.length === 0
+          ? h('div', { className: 'music-empty' },
+              h('div', { className: 'music-empty-icon' }, '📋'),
+              h('div', { className: 'music-empty-text' }, '播放佇列為空\n從「曲庫」點擊 + 加入曲目')
+            )
+          : h('div', { className: 'music-track-list' },
+              musicQueue.map((id, idx) => {
+                const track = musicLibrary.find(t => t.id === id);
+                if (!track) return null;
+                return h('div', {
+                  key: id,
+                  className: `music-track-item${musicCurrent === id ? ' active' : ''}`,
+                  onClick: () => playTrack(id, musicLibrary),
+                },
+                  h('div', {
+                    className: `music-track-num${musicCurrent === id ? ' playing' : ''}`,
+                  },
+                    musicCurrent === id && musicPlaying ? '▶'
+                    : musicCurrent === id ? '⏸'
+                    : String(idx + 1)
+                  ),
+                  h('div', { className: 'music-track-body' },
+                    h('div', { className: 'music-track-name' }, track.title),
+                    h('div', { className: 'music-track-meta' }, track.artist || '未知歌手')
+                  ),
+                  h('button', {
+                    className: 'music-track-del',
+                    title: '從佇列移除',
+                    onClick: e => { e.stopPropagation(); removeFromQueue(id); },
+                  }, '×')
+                );
+              })
+            ),
+
+    h('div', { className: 'spacer' })
   );
 }
 

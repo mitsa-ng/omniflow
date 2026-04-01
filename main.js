@@ -11,6 +11,12 @@ let playerWindow = null;
 
 const CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
+// main.js
+ipcMain.handle('open-file-dialog', async (_, opts) => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(opts);
+  return canceled ? [] : filePaths;
+});
+
 /* ── Jellyfin host：從 localStorage 讀取，可動態更新 ── */
 let jellyfinHost = '';
 

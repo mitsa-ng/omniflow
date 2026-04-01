@@ -2,6 +2,9 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  
+  // preload.js contextBridge
+openFileDialog: (opts) => ipcRenderer.invoke('open-file-dialog', opts),
   isElectron: true,
   platform: process.platform,
 
