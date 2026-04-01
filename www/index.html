@@ -2078,6 +2078,118 @@ function Accounting(){
   const expense=mTxns.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
   const sorted=txns.slice().sort((a,b)=>b.createdAt-a.createdAt);
   const availCats=cats.filter(c=>c.type===txnForm.type);
+
+  /* ── 匯出功能 ── */
+  const [showExport,setShowExport]=useState(false);
+  const allMonths=[...new Set(txns.map(t=>t.date.slice(0,7)))].sort((a,b)=>b.localeCompare(a));
+  const [exportSel,setExportSel]=useState([]);
+  const toggleExportMonth=m=>setExportSel(p=>p.includes(m)?p.filter(x=>x!==m):[...p,m]);
+  const doExport=()=>{
+    if(exportSel.length===0) return;
+    const data=txns.filter(t=>exportSel.includes(t.date.slice(0,7)));
+    const sorted=[...exportSel].sort();
+    const label=sorted.length===1?sorted[0]:`${sorted[0]}_${sorted[sorted.length-1]}`;
+    const getCatEx=id=>cats.find(c=>c.id===id)||{name:'其他',icon:'📦'};
+    const isCap=!!(window.Capacitor?.isNativePlatform?.());
+    if(isCap){
+      /* CSV for mobile share */
+      const header='日期,類型,分類,金額,備註';
+      const rows=data.map(t=>`${t.date},${t.type==='expense'?'支出':'收入'},${getCatEx(t.categoryId).name},${t.amount},${(t.note||'').replace(/,/g,'，')}`);
+      const csv=[header,...rows].join('\n');
+      const {Filesystem,Share}=window.Capacitor.Plugins;
+      Filesystem.writeFile({path:`omniflow_export_${label}.csv`,data:btoa(unescape(encodeURIComponent(csv))),directory:'CACHE',encoding:'utf8'})
+        .then(r=>Share.share({title:`OmniFlow 帳務 ${label}`,url:r.uri,dialogTitle:'匯出記帳資料'}))
+        .catch(e=>alert('匯出失敗：'+e.message));
+    } else {
+      /* JSON download for desktop / web */
+      const blob=new Blob([JSON.stringify({exported:label,transactions:data,categories:cats},null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');a.href=url;a.download=`omniflow_export_${label}.json`;a.click();URL.revokeObjectURL(url);
+    }
+    setShowExport(false);setExportSel([]);
+  };
+
+  /* ── 月底彙整功能 ── */
+  const [showArchive,setShowArchive]=useState(false);      // 主彙整視窗
+  const [archiveMsg,setArchiveMsg]=useState('');           // 狀態訊息
+  const [archiveDone,setArchiveDone]=useState(false);      // 備份完成
+  const [showPrune,setShowPrune]=useState(false);          // 精簡詢問視窗
+  const [archiveSummaryTxns,setArchiveSummaryTxns]=useState([]); // 備份後要存的彙整紀錄
+
+  const currMonthISO=(()=>{const n=new Date();const y=n.getFullYear();const m=String(n.getMonth()+1).padStart(2,'0');return `${y}-${m}`;})();
+  const currMonthTxns=txns.filter(t=>t.date.startsWith(currMonthISO));
+  const archiveIncome=currMonthTxns.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const archiveExpense=currMonthTxns.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+
+  /* 建立彙整摘要紀錄（每個分類一筆） */
+  const buildSummaryTxns=()=>{
+    const byCat={};
+    currMonthTxns.forEach(t=>{
+      const key=`${t.type}__${t.categoryId}`;
+      if(!byCat[key]) byCat[key]={type:t.type,categoryId:t.categoryId,amount:0};
+      byCat[key].amount+=t.amount;
+    });
+    const today=`${currMonthISO}-${String(new Date().getDate()).padStart(2,'0')}`;
+    return Object.values(byCat).map(s=>({...s,id:nanoid(),note:`[${currMonthISO} 彙整]`,date:today,createdAt:Date.now(),isSummary:true}));
+  };
+
+  const doArchiveBackup=async()=>{
+    setArchiveMsg('正在備份至 Google Drive…');
+    try{
+      const payload=JSON.stringify({version:2,timestamp:Date.now(),data:{transactions:txns,categories:cats}});
+      const isElec=!!window.electronAPI?.isElectron;
+      const isCap=!!(window.Capacitor?.isNativePlatform?.());
+      if(isElec){
+        await window.electronAPI.gdrivePush(payload);
+      } else if(isCap){
+        /* inline token helper */
+        const raw=localStorage.getItem('gdrive_mobile_token');
+        if(!raw) throw new Error('尚未登入 Google Drive，請先至設定頁面登入');
+        const tk=JSON.parse(raw);
+        if(tk.expiry_date && Date.now()>tk.expiry_date-60000) throw new Error('Token 已過期，請至設定重新登入');
+        const token=tk.access_token;
+        /* inline drive helpers */
+        const FOLDER='OmniFlow Backup';
+        let folderId;
+        const fr=await fetch(`https://www.googleapis.com/drive/v3/files?q=name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false&fields=files(id)`,{headers:{Authorization:`Bearer ${token}`}});
+        const fd=await fr.json();
+        if(fd.files?.length){folderId=fd.files[0].id;}
+        else{const cr=await fetch('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER,mimeType:'application/vnd.google-apps.folder'})});const cf=await cr.json();folderId=cf.id;}
+        const sf=await fetch(`https://www.googleapis.com/drive/v3/files?q=name='omniflow-backup.json' and '${folderId}' in parents and trashed=false&fields=files(id)`,{headers:{Authorization:`Bearer ${token}`}});
+        const sd=await sf.json();
+        const existId=sd.files?.[0]?.id||null;
+        const meta={name:'omniflow-backup.json',mimeType:'application/json',...(!existId&&{parents:[folderId]})};
+        const boundary='omniflow_boundary';
+        const body=`--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${payload}\r\n--${boundary}--`;
+        const url=existId?`https://www.googleapis.com/upload/drive/v3/files/${existId}?uploadType=multipart`:`https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+        const ur=await fetch(url,{method:existId?'PATCH':'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':`multipart/related; boundary=${boundary}`},body});
+        if(!ur.ok) throw new Error('上傳失敗');
+      } else {
+        throw new Error('請在 Electron 或行動裝置上使用此功能');
+      }
+      const sumTxns=buildSummaryTxns();
+      setArchiveSummaryTxns(sumTxns);
+      setArchiveMsg(`✅ 備份成功！共 ${currMonthTxns.length} 筆紀錄已備份。`);
+      setArchiveDone(true);
+    } catch(e){
+      setArchiveMsg('❌ 備份失敗：'+(e.message||'未知錯誤'));
+    }
+  };
+
+  const openArchive=()=>{
+    if(currMonthTxns.length===0){alert('本月尚無紀錄可彙整');return;}
+    setArchiveMsg('');setArchiveDone(false);setArchiveSummaryTxns([]);
+    setShowArchive(true);
+  };
+
+  const doPrune=()=>{
+    /* 保留非本月紀錄 + 本月彙整摘要 */
+    const others=txns.filter(t=>!t.date.startsWith(currMonthISO));
+    const next=[...others,...archiveSummaryTxns];
+    setTxns(next);DB.set('transactions',next);
+    setShowPrune(false);setShowArchive(false);
+  };
+
   return h('div',null,
     h('div',{className:'page-header'},h('div',{className:'section-title'},'記帳'),h('div',{className:'section-meta'},new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'long'}))),
     h('div',{className:'summary-bar'},
@@ -2090,6 +2202,18 @@ function Accounting(){
       [['list','紀錄列表'],['chart','統計圖表'],['cats','分類管理']].map(([v,l])=>
         h('button',{key:v,className:`acc-tab ${accTab===v?'active':''}`,onClick:()=>setAccTab(v)},l)
       )
+    ),
+    h('div',{style:{display:'flex',gap:'8px',marginBottom:'12px',paddingTop:'4px'}},
+      h('button',{
+        className:'btn-cancel',
+        style:{flex:1,display:'flex',alignItems:'center',justifyContent:'center',gap:'6px',fontSize:'12px',padding:'8px 10px',borderRadius:'10px',fontWeight:'700'},
+        onClick:()=>{setExportSel([]);setShowExport(true);}
+      },'📤 匯出資料'),
+      h('button',{
+        className:'btn-cancel',
+        style:{flex:1,display:'flex',alignItems:'center',justifyContent:'center',gap:'6px',fontSize:'12px',padding:'8px 10px',borderRadius:'10px',fontWeight:'700'},
+        onClick:openArchive
+      },'🗂 月底彙整')
     ),
     accTab==='chart'&&h(AccountingChart,{txns,cats}),
     accTab==='list'&&(sorted.length===0
@@ -2154,6 +2278,98 @@ function Accounting(){
         ),
         h('button',{className:'btn-primary',onClick:saveCat},'儲存'),
         h('button',{className:'btn-cancel',onClick:()=>{setShowCat(false);setEditCat(null);}},'取消'),
+      )
+    ),
+
+    /* ── 匯出 Modal ── */
+    showExport&&h('div',{className:'modal-overlay',onClick:e=>e.target===e.currentTarget&&setShowExport(false)},
+      h('div',{className:'modal'},
+        h('div',{className:'modal-title'},'📤 匯出記帳資料'),
+        allMonths.length===0
+          ? h('div',{style:{color:'var(--text3)',fontSize:'13px',textAlign:'center',padding:'16px 0'}},'目前沒有任何紀錄')
+          : h('div',null,
+              h('div',{style:{fontSize:'12px',color:'var(--text3)',marginBottom:'10px'}},'選擇要匯出的月份（可多選）'),
+              h('div',{style:{display:'flex',flexWrap:'wrap',gap:'8px',marginBottom:'16px'}},
+                allMonths.map(m=>h('button',{
+                  key:m,
+                  onClick:()=>toggleExportMonth(m),
+                  style:{
+                    padding:'7px 14px',borderRadius:'20px',border:'none',cursor:'pointer',fontSize:'12px',fontWeight:'700',fontFamily:'DM Mono,monospace',
+                    background:exportSel.includes(m)?'var(--accent)':'var(--surface2)',
+                    color:exportSel.includes(m)?'var(--accent-fg)':'var(--text2)',
+                    outline:exportSel.includes(m)?'2px solid var(--accent)':'2px solid transparent',
+                    transition:'all 0.15s',
+                  }
+                },m))
+              ),
+              exportSel.length>0&&h('div',{style:{fontSize:'12px',color:'var(--text3)',marginBottom:'12px'}},
+                `已選 ${exportSel.length} 個月，共 ${txns.filter(t=>exportSel.includes(t.date.slice(0,7))).length} 筆紀錄`
+              ),
+              h('div',{style:{display:'flex',gap:'8px'}},
+                h('button',{className:'btn-primary',style:{flex:1},onClick:doExport,disabled:exportSel.length===0},'匯出'),
+                h('button',{className:'btn-cancel',style:{flex:1},onClick:()=>{setShowExport(false);setExportSel([]);}},'取消')
+              )
+            )
+      )
+    ),
+
+    /* ── 月底彙整 Modal ── */
+    showArchive&&h('div',{className:'modal-overlay',onClick:e=>e.target===e.currentTarget&&(!archiveDone&&setShowArchive(false))},
+      h('div',{className:'modal'},
+        h('div',{className:'modal-title'},'🗂 月底彙整'),
+        h('div',{style:{fontSize:'13px',color:'var(--text2)',lineHeight:'1.7',marginBottom:'14px'}},
+          `將 ${currMonthISO} 的所有紀錄備份至 Google Drive，`,h('br'),
+          '備份後可選擇是否在本機只保留彙整摘要。'
+        ),
+        h('div',{style:{display:'flex',gap:'8px',marginBottom:'16px'}},
+          ['收入','支出','筆數'].map((lbl,i)=>{
+            const vals=[archiveIncome,archiveExpense,currMonthTxns.length];
+            const colors=['var(--accent)','var(--danger)','var(--text2)'];
+            return h('div',{key:lbl,style:{flex:1,background:'var(--surface2)',borderRadius:'10px',padding:'10px 8px',textAlign:'center'}},
+              h('div',{style:{fontSize:'16px',fontWeight:'800',color:colors[i],fontFamily:'DM Mono,monospace'}},
+                i<2?`$${vals[i].toLocaleString()}`:vals[i]
+              ),
+              h('div',{style:{fontSize:'11px',color:'var(--text3)',marginTop:'3px'}},lbl)
+            );
+          })
+        ),
+        archiveMsg&&h('div',{style:{
+          fontSize:'13px',fontWeight:'600',textAlign:'center',padding:'10px 12px',borderRadius:'10px',marginBottom:'12px',
+          background:archiveMsg.startsWith('✅')?'rgba(200,242,100,0.1)':archiveMsg.startsWith('❌')?'rgba(255,107,107,0.1)':'var(--surface2)',
+          color:archiveMsg.startsWith('✅')?'var(--accent)':archiveMsg.startsWith('❌')?'var(--danger)':'var(--text2)',
+        }},archiveMsg),
+        !archiveDone&&h('div',{style:{display:'flex',gap:'8px'}},
+          h('button',{className:'btn-primary',style:{flex:1},onClick:doArchiveBackup},'☁️ 備份至雲端'),
+          h('button',{className:'btn-cancel',style:{flex:1},onClick:()=>setShowArchive(false)},'取消')
+        ),
+        archiveDone&&h('div',{style:{display:'flex',gap:'8px'}},
+          h('button',{
+            className:'btn-primary',style:{flex:1,background:'rgba(var(--accent-rgb),0.15)',color:'var(--accent)',border:'1px solid var(--accent)'},
+            onClick:()=>{setShowPrune(true);}
+          },'🗜 精簡本機資料'),
+          h('button',{className:'btn-cancel',style:{flex:1},onClick:()=>setShowArchive(false)},'完成')
+        )
+      )
+    ),
+
+    /* ── 精簡確認 Modal ── */
+    showPrune&&h('div',{className:'modal-overlay'},
+      h('div',{className:'modal'},
+        h('div',{className:'modal-title'},'⚠️ 精簡本機資料'),
+        h('div',{style:{fontSize:'13px',color:'var(--text2)',lineHeight:'1.75',marginBottom:'16px'}},
+          `本機的 ${currMonthISO} 明細（${currMonthTxns.length} 筆）將被替換為`,h('br'),
+          `${archiveSummaryTxns.length} 筆分類彙整紀錄。`,h('br'),h('br'),
+          '彙整紀錄仍可用於統計圖表，原始明細已安全備份於 Google Drive。',h('br'),h('br'),
+          h('span',{style:{color:'var(--danger)',fontWeight:'700'}},'此操作無法復原，確定繼續？')
+        ),
+        h('div',{style:{display:'flex',gap:'8px'}},
+          h('button',{
+            className:'btn-primary',
+            style:{flex:1,background:'var(--danger)',borderColor:'var(--danger)',color:'#fff'},
+            onClick:doPrune
+          },'確定精簡'),
+          h('button',{className:'btn-cancel',style:{flex:1},onClick:()=>setShowPrune(false)},'保留明細')
+        )
       )
     )
   );
@@ -3416,6 +3632,25 @@ function Wheel(){
 ══════════════════════════════════════════ */
 function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,updateNavOrder,bossMode,toggleBossMode}){
   const [timeFormat,setTimeFormat]=useState(()=>localStorage.getItem('timeFormat')||'ampm');
+  /* ── 自訂顏色（設定頁） ── */
+  const [stShowCustomAccent, setStShowCustomAccent] = useState(false);
+  const [stCustomAccentHex, setStCustomAccentHex]   = useState(customTheme.accent);
+  const [stAccentHexError, setStAccentHexError]     = useState('');
+  const [stShowCustomBg, setStShowCustomBg]         = useState(false);
+  const [stCustomBgHex, setStCustomBgHex]           = useState(customTheme.bg);
+  const [stBgHexError, setStBgHexError]             = useState('');
+  const isValidHexSt = v => (/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/).test(v);
+  const expandHex = h => h.length===4 ? '#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3] : h;
+  const applyStAccent = hex => {
+    if(!isValidHexSt(hex)){setStAccentHexError('請輸入有效的 Hex 色碼');return;}
+    setStAccentHexError(''); const full=expandHex(hex);
+    setStCustomAccentHex(full); updateCustomTheme({accent:full}); if(theme!=='custom')changeTheme('custom');
+  };
+  const applyStBg = hex => {
+    if(!isValidHexSt(hex)){setStBgHexError('請輸入有效的 Hex 色碼');return;}
+    setStBgHexError(''); const full=expandHex(hex);
+    setStCustomBgHex(full); updateCustomTheme({bg:full}); if(theme!=='custom')changeTheme('custom');
+  };
   const [confirm,setConfirm]=useState(false);
   const [confirmBrowser,setConfirmBrowser]=useState(false);
   const [editOrderMode,setEditOrderMode]=useState(false); /* 功能排序編輯開關 */
@@ -4181,19 +4416,69 @@ const handleExport = () => {
       h('div',{className:'settings-section-title'},'自訂主題'),
       h('div',{className:'card'},
         /* Accent color */
-        h('div',{className:'color-picker-row'},
-          h('div',{className:'color-picker-label'},'強調色'),
-          h('div',{style:{display:'flex',alignItems:'center',gap:'8px'}},
-            h('div',{style:{width:'36px',height:'36px',borderRadius:'8px',background:customTheme.accent,border:'1px solid var(--border)'}}),
-            h('input',{type:'color',className:'color-picker-input',value:customTheme.accent,onChange:e=>{updateCustomTheme({accent:e.target.value});if(theme!=='custom')changeTheme('custom');}})
+        h('div',{className:'color-picker-row',style:{alignItems:'flex-start',flexDirection:'column',gap:'8px'}},
+          h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',width:'100%'}},
+            h('div',{className:'color-picker-label'},'強調色'),
+            h('div',{style:{display:'flex',alignItems:'center',gap:'8px'}},
+              h('div',{style:{width:'28px',height:'28px',borderRadius:'6px',background:customTheme.accent,border:'1px solid var(--border)',flexShrink:0}}),
+              h('input',{type:'color',className:'color-picker-input',value:customTheme.accent,onChange:e=>{setStCustomAccentHex(e.target.value);updateCustomTheme({accent:e.target.value});if(theme!=='custom')changeTheme('custom');}}),
+              h('button',{
+                style:{padding:'5px 10px',background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:'7px',cursor:'pointer',fontSize:'12px',color:'var(--text2)',fontWeight:'600'},
+                onClick:()=>{setStShowCustomAccent(v=>{if(!v)setStCustomAccentHex(customTheme.accent);return !v;});setStAccentHexError('');}
+              }, stShowCustomAccent?'收起':'自訂 Hex')
+            )
+          ),
+          stShowCustomAccent&&h('div',{style:{width:'100%',padding:'12px 14px',background:'var(--surface2)',borderRadius:'10px',border:'1px solid var(--border)',display:'flex',flexDirection:'column',gap:'10px'}},
+            h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},
+              h('label',{style:{position:'relative',cursor:'pointer',flexShrink:0}},
+                h('div',{style:{width:'40px',height:'40px',borderRadius:'8px',background:stCustomAccentHex,border:'2px solid var(--border)',boxShadow:'0 2px 8px rgba(0,0,0,0.2)'}}),
+                h('input',{type:'color',value:stCustomAccentHex,style:{position:'absolute',inset:0,opacity:0,width:'100%',height:'100%',cursor:'pointer',border:'none',padding:0},
+                  onChange:e=>{setStCustomAccentHex(e.target.value);setStAccentHexError('');updateCustomTheme({accent:e.target.value});if(theme!=='custom')changeTheme('custom');}})
+              ),
+              h('div',{style:{flex:1,display:'flex',flexDirection:'column',gap:'4px'}},
+                h('input',{className:'form-input',type:'text',placeholder:'#00BFFF',value:stCustomAccentHex,maxLength:7,
+                  style:{fontFamily:'monospace',fontSize:'14px',letterSpacing:'0.5px'},
+                  onChange:e=>{const v=e.target.value;setStCustomAccentHex(v);if(isValidHexSt(v)){setStAccentHexError('');const f=expandHex(v);updateCustomTheme({accent:f});if(theme!=='custom')changeTheme('custom');}},
+                  onBlur:()=>applyStAccent(stCustomAccentHex),onKeyDown:e=>e.key==='Enter'&&applyStAccent(stCustomAccentHex)}),
+                stAccentHexError&&h('div',{style:{fontSize:'11px',color:'var(--danger)',fontWeight:'600'}},stAccentHexError)
+              ),
+              h('button',{style:{padding:'8px 14px',background:'var(--accent)',color:'#fff',border:'none',borderRadius:'8px',cursor:'pointer',fontSize:'13px',fontWeight:'700',flexShrink:0},
+                onClick:()=>applyStAccent(stCustomAccentHex)},'套用')
+            ),
+            h('div',{style:{height:'28px',borderRadius:'6px',background:customTheme.accent,border:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'11px',color:'rgba(255,255,255,0.85)',fontWeight:'700',letterSpacing:'1px',fontFamily:'monospace',textShadow:'0 1px 3px rgba(0,0,0,0.5)'}},customTheme.accent.toUpperCase())
           )
         ),
         /* BG color */
-        h('div',{className:'color-picker-row'},
-          h('div',{className:'color-picker-label'},'背景底色'),
-          h('div',{style:{display:'flex',alignItems:'center',gap:'8px'}},
-            h('div',{style:{width:'36px',height:'36px',borderRadius:'8px',background:customTheme.bg,border:'1px solid var(--border)'}}),
-            h('input',{type:'color',className:'color-picker-input',value:customTheme.bg,onChange:e=>{updateCustomTheme({bg:e.target.value});if(theme!=='custom')changeTheme('custom');}})
+        h('div',{className:'color-picker-row',style:{alignItems:'flex-start',flexDirection:'column',gap:'8px'}},
+          h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',width:'100%'}},
+            h('div',{className:'color-picker-label'},'背景底色'),
+            h('div',{style:{display:'flex',alignItems:'center',gap:'8px'}},
+              h('div',{style:{width:'28px',height:'28px',borderRadius:'6px',background:customTheme.bg,border:'1px solid var(--border)',flexShrink:0}}),
+              h('input',{type:'color',className:'color-picker-input',value:customTheme.bg,onChange:e=>{setStCustomBgHex(e.target.value);updateCustomTheme({bg:e.target.value});if(theme!=='custom')changeTheme('custom');}}),
+              h('button',{
+                style:{padding:'5px 10px',background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:'7px',cursor:'pointer',fontSize:'12px',color:'var(--text2)',fontWeight:'600'},
+                onClick:()=>{setStShowCustomBg(v=>{if(!v)setStCustomBgHex(customTheme.bg);return !v;});setStBgHexError('');}
+              }, stShowCustomBg?'收起':'自訂 Hex')
+            )
+          ),
+          stShowCustomBg&&h('div',{style:{width:'100%',padding:'12px 14px',background:'var(--surface2)',borderRadius:'10px',border:'1px solid var(--border)',display:'flex',flexDirection:'column',gap:'10px'}},
+            h('div',{style:{display:'flex',alignItems:'center',gap:'10px'}},
+              h('label',{style:{position:'relative',cursor:'pointer',flexShrink:0}},
+                h('div',{style:{width:'40px',height:'40px',borderRadius:'8px',background:stCustomBgHex,border:'2px solid var(--border)',boxShadow:'0 2px 8px rgba(0,0,0,0.2)'}}),
+                h('input',{type:'color',value:stCustomBgHex,style:{position:'absolute',inset:0,opacity:0,width:'100%',height:'100%',cursor:'pointer',border:'none',padding:0},
+                  onChange:e=>{setStCustomBgHex(e.target.value);setStBgHexError('');updateCustomTheme({bg:e.target.value});if(theme!=='custom')changeTheme('custom');}})
+              ),
+              h('div',{style:{flex:1,display:'flex',flexDirection:'column',gap:'4px'}},
+                h('input',{className:'form-input',type:'text',placeholder:'#1A1B1E',value:stCustomBgHex,maxLength:7,
+                  style:{fontFamily:'monospace',fontSize:'14px',letterSpacing:'0.5px'},
+                  onChange:e=>{const v=e.target.value;setStCustomBgHex(v);if(isValidHexSt(v)){setStBgHexError('');const f=expandHex(v);updateCustomTheme({bg:f});if(theme!=='custom')changeTheme('custom');}},
+                  onBlur:()=>applyStBg(stCustomBgHex),onKeyDown:e=>e.key==='Enter'&&applyStBg(stCustomBgHex)}),
+                stBgHexError&&h('div',{style:{fontSize:'11px',color:'var(--danger)',fontWeight:'600'}},stBgHexError)
+              ),
+              h('button',{style:{padding:'8px 14px',background:'var(--accent)',color:'#fff',border:'none',borderRadius:'8px',cursor:'pointer',fontSize:'13px',fontWeight:'700',flexShrink:0},
+                onClick:()=>applyStBg(stCustomBgHex)},'套用')
+            ),
+            h('div',{style:{height:'28px',borderRadius:'6px',background:customTheme.bg,border:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'11px',color:'rgba(255,255,255,0.85)',fontWeight:'700',letterSpacing:'1px',fontFamily:'monospace',textShadow:'0 1px 3px rgba(0,0,0,0.5)'}},customTheme.bg.toUpperCase())
           )
         ),
         /* BG image */
@@ -5331,6 +5616,19 @@ function CalEventModal({ initial, onSave, onDelete, onClose }) {
   const [repeat, setRepeat]   = useState(initial?.repeat    || 'none');
   const [alarm, setAlarm]     = useState(initial?.alarmMinutes ?? 15);
 
+  /* ── 自訂顏色 ── */
+  const [calShowCustom, setCalShowCustom] = useState(() => !CAL_COLORS.includes(initial?.color || CAL_COLORS[0]));
+  const [calCustomHex, setCalCustomHex]   = useState(initial?.color || CAL_COLORS[0]);
+  const [calHexError, setCalHexError]     = useState('');
+  const isValidHexCal = v => (/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/).test(v);
+  const applyCalColor = hex => {
+    if (!isValidHexCal(hex)) { setCalHexError('請輸入有效的 Hex 色碼（如 #FF6B6B）'); return; }
+    setCalHexError('');
+    let full = hex;
+    if (hex.length === 4) full = '#' + hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3];
+    setColor(full); setCalCustomHex(full);
+  };
+
   const save = () => {
     if (!title.trim()) return;
     const ev = {
@@ -5409,14 +5707,60 @@ function CalEventModal({ initial, onSave, onDelete, onClose }) {
 
       /* 顏色 */
       h('div', { className: 'form-group' },
-        h('label', { className: 'form-label' }, '顏色'),
+        h('label', { className: 'form-label' },
+          '顏色',
+          h('span', { style: { display:'inline-block', width:'14px', height:'14px', borderRadius:'50%', background:color, border:'2px solid rgba(255,255,255,0.25)', marginLeft:'8px', verticalAlign:'middle', boxShadow:'0 1px 4px rgba(0,0,0,0.3)' } })
+        ),
         h('div', { className: 'cal-color-row' },
           CAL_COLORS.map(c => h('div', {
             key: c,
-            className: `cal-color-dot ${color === c ? 'selected' : ''}`,
+            className: `cal-color-dot ${color === c && !calShowCustom ? 'selected' : ''}`,
             style: { background: c },
-            onClick: () => setColor(c)
-          }))
+            onClick: () => { setColor(c); setCalShowCustom(false); setCalHexError(''); }
+          })),
+          /* 自訂色按鈕 */
+          h('div', {
+            className: `cal-color-dot ${calShowCustom ? 'selected' : ''}`,
+            style: {
+              background: 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)',
+              position: 'relative', overflow: 'hidden', flexShrink: 0,
+              border: calShowCustom ? '2px solid var(--accent)' : '2px solid transparent',
+              opacity: calShowCustom ? 1 : 0.75,
+            },
+            title: '自訂顏色',
+            onClick: () => { setCalShowCustom(v => { if (!v) setCalCustomHex(color); return !v; }); setCalHexError(''); }
+          },
+            h('span', { style: { position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'11px', fontWeight:'800', color:'#fff', textShadow:'0 0 3px rgba(0,0,0,0.8)', pointerEvents:'none' } }, '✦')
+          )
+        ),
+        /* 自訂顏色展開面板 */
+        calShowCustom && h('div', { style: { marginTop:'10px', padding:'12px 14px', background:'var(--surface2)', borderRadius:'10px', border:'1px solid var(--border)', display:'flex', flexDirection:'column', gap:'10px' } },
+          h('div', { style: { display:'flex', alignItems:'center', gap:'10px' } },
+            h('label', { style: { position:'relative', cursor:'pointer', flexShrink:0 } },
+              h('div', { style: { width:'40px', height:'40px', borderRadius:'8px', background:calCustomHex, border:'2px solid var(--border)', boxShadow:'0 2px 8px rgba(0,0,0,0.2)', transition:'transform 0.1s' } }),
+              h('input', {
+                type: 'color', value: calCustomHex,
+                style: { position:'absolute', inset:0, opacity:0, width:'100%', height:'100%', cursor:'pointer', border:'none', padding:0 },
+                onChange: e => { setCalCustomHex(e.target.value); setCalHexError(''); setColor(e.target.value); }
+              })
+            ),
+            h('div', { style: { flex:1, display:'flex', flexDirection:'column', gap:'4px' } },
+              h('input', {
+                className: 'form-input', type: 'text', placeholder: '#FF6B6B',
+                value: calCustomHex, maxLength: 7,
+                style: { fontFamily:'monospace', fontSize:'14px', letterSpacing:'0.5px' },
+                onChange: e => { const v=e.target.value; setCalCustomHex(v); if(isValidHexCal(v)){setCalHexError('');setColor(v.length===4?'#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3]:v);} },
+                onBlur: () => applyCalColor(calCustomHex),
+                onKeyDown: e => e.key==='Enter' && applyCalColor(calCustomHex),
+              }),
+              calHexError && h('div', { style: { fontSize:'11px', color:'var(--danger)', fontWeight:'600' } }, calHexError)
+            ),
+            h('button', {
+              style: { padding:'8px 14px', background:'var(--accent)', color:'#fff', border:'none', borderRadius:'8px', cursor:'pointer', fontSize:'13px', fontWeight:'700', flexShrink:0 },
+              onClick: () => applyCalColor(calCustomHex)
+            }, '套用')
+          ),
+          h('div', { style: { height:'28px', borderRadius:'6px', background:color, border:'1px solid var(--border)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'11px', color:'rgba(255,255,255,0.85)', fontWeight:'700', letterSpacing:'1px', fontFamily:'monospace', textShadow:'0 1px 3px rgba(0,0,0,0.5)' } }, color.toUpperCase())
         )
       ),
 
