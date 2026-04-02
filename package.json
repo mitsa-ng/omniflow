@@ -57,6 +57,8 @@
     }
   },
   "dependencies": {
+    "@awesome-cordova-plugins/in-app-purchase-2": "^9.1.2",
+    "@capacitor-community/admob": "^8.0.0",
     "@capacitor/android": "^8.3.0",
     "@capacitor/app": "^6.0.3",
     "@capacitor/browser": "^6.0.4",
@@ -69,6 +71,7 @@
     "@capacitor/share": "^6.0.4",
     "@capawesome/capacitor-file-picker": "^8.0.2",
     "capacitor-plugin-safe-area": "^3.0.3",
+    "cordova-plugin-purchase": "^13.13.1",
     "install": "^0.13.0",
     "npm": "^11.12.1"
   },

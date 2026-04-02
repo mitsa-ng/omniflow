@@ -1,21 +1,95 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
+  <script>
+  // ✅ 提升到全域作用域，並確保最先執行
+  window.IS_CAPACITOR = typeof window !== 'undefined' && 
+                       (window.Capacitor !== undefined || 
+                        navigator.userAgent.includes('CapacitorWebView'));
+  
+  console.log("環境檢查完成，IS_CAPACITOR:", window.IS_CAPACITOR);
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#d9dadb">
 <title>OmniFlow</title>
 <script>
-(function() {
-  const OFFSET = -5; // 預設安全區域偏移量，根據實際情況調整
-  // ✅ 補回呼叫
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initSafeArea);
-  } else {
-    initSafeArea();
+// 1. 環境變數優先定義
+window.IS_CAPACITOR = typeof window !== 'undefined' && 
+                     (window.Capacitor !== undefined || 
+                      navigator.userAgent.includes('CapacitorWebView'));
+
+// 2. 安全區域處理
+window.initSafeArea = async function() {
+  const OFFSET = -5;
+  if (window.IS_CAPACITOR && window.Capacitor?.Plugins?.SafeArea) {
+    try {
+      const result = await window.Capacitor.Plugins.SafeArea.getSafeAreaInsets();
+      const { insets } = result;
+      for (const [key, value] of Object.entries(insets)) {
+        const finalVal = key === 'bottom' ? value + OFFSET : value;
+        document.documentElement.style.setProperty(`--safe-area-inset-${key}`, `${finalVal}px`);
+      }
+      console.log("SafeArea: 套用成功", insets);
+    } catch (e) {
+      console.error("SafeArea: 失敗", e);
+    }
   }
-})();
+};
+
+// 3. 廣告服務定義 (確保在 startApp 之前就存在)
+window.AdService = {
+  async init() {
+    if (!window.IS_CAPACITOR) return;
+    const AdMob = window.Capacitor.Plugins.AdMob;
+    if (!AdMob) {
+      console.error("AdMob: 找不到插件實體");
+      return;
+    }
+    try {
+      await AdMob.initialize();
+      console.log("AdMob: 初始化成功");
+      this.showBanner();
+    } catch (e) {
+      console.error("AdMob: 初始化異常", e);
+    }
+  },
+  async showBanner() {
+    const AdMob = window.Capacitor.Plugins.AdMob;
+    try {
+      await AdMob.showBanner({
+        adId: 'ca-app-pub-3940256099942544/6300978111', // 測試 ID
+        adSize: "ADAPTIVE_BANNER",
+        position: "TOP_CENTER", 
+            // ✅ 增加頂部間距，避免廣告貼死在最上方（可根據需求調整）
+        margin: 30
+      });
+      console.log("AdMob: Banner 請求已發送");
+// ✅ 廣告出現後，動態給 root 增加 padding
+        document.getElementById('root').style.paddingTop = '60px';
+    } catch (e) {
+        console.error("AdMob: Banner 顯示失敗", e);
+    }
+}
+};
+
+// 4. 統一啟動入口
+async function startApp() {
+  console.log("App: 啟動流程開始");
+  await window.initSafeArea();
+  if (window.IS_CAPACITOR) {
+    // 稍微延遲給予 UI 渲染空間
+    setTimeout(() => window.AdService.init(), 1000);
+  }
+}
+
+// 監聽啟動時機
+if (window.IS_CAPACITOR) {
+  document.addEventListener('deviceready', startApp);
+} else {
+  window.addEventListener('load', startApp);
+}
 </script>
 <style>
 html,body{margin:0;padding:0;height:100vh;height:100dvh;overflow:hidden;touch-action:manipulation;-webkit-overflow-scrolling:touch;}
@@ -31,11 +105,21 @@ html,body{margin:0;padding:0;height:100vh;height:100dvh;overflow:hidden;touch-ac
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{height:100%;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji','Syne',sans-serif;overflow:hidden;}
 body{background:var(--bg);}
-#root{height:100%;}
-::-webkit-scrollbar{width:4px;height:4px;}
-::-webkit-scrollbar-track{background:transparent;}
-::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+#root {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    /* ✅ 預留頂部空間給廣告 + 安全區域 */
+    /* 假設廣告高 50px，我們加上安全區域的頂部高度 */
+    padding-top: calc(var(--safe-area-inset-top, 0px) + 55px); 
+    box-sizing: border-box;
+    transition: padding-top 0.3s ease; /* 讓位移順滑一點 */
+}
 
+/* 捲軸美化保持不變 */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 /* ── BG image layer ── */
 .bg-layer{position:fixed;inset:0;z-index:0;background-size:cover;background-position:center;pointer-events:none;}
 .app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;}
@@ -5047,7 +5131,7 @@ h('div', { className: 'settings-section' },
     navOrder.map((id, i) => {
       const mod = ALL_MODULES.find(m => m.id === id); 
       if (!mod) return null;
-      const MOD_ICON_MAP = { home: '🏠', wallet: '💳', cal: '📆', check: '✅', edit: '📝', disc: '🎯', calc: '🔢', clock: '🕐', browser: '🌐', gear: '⚙️' };
+      const MOD_ICON_MAP = { home: '🏠', music: '🎧', wallet: '💳', cal: '🗓', check: '✅', edit: '📝', disc: '🎯', calc: '🔢', clock: '🕐', browser: '🌐', gear: '⚙️' };
       const posLabel = id === 'settings' ? '' : (i <= 3 ? `位置 ${i + 1}` : i === 4 ? '更多' : '');
       const posColor = id === 'settings' ? '' : i <= 3 ? 'var(--accent)' : 'var(--text3)';
       
@@ -6352,20 +6436,27 @@ function Calendar() {
 
   const saveEvents = evs => { setEvents(evs); DB.set('calendarEvents', evs); };
 
-  const handleSave = ev => {
-    const evs = events.filter(e => e.id !== ev.id);
-    saveEvents([...evs, ev]);
-    /* reschedule alarms via Notify if mobile */
-    if (ev.alarmMinutes > 0 && ev.startTime && !ev.allDay) {
-      const [ey, em, ed] = ev.date.split('-').map(Number);
-      const [sh, smin] = ev.startTime.split(':').map(Number);
-      const at = new Date(ey, em-1, ed, sh, smin - ev.alarmMinutes, 0);
-      if (at > new Date()) {
-        Notify.scheduleAt(`🗓 ${ev.title}`, `${ev.alarmMinutes} 分鐘後開始`, at, parseInt(ev.id, 36) % 99000 + 3000);
-      }
+const handleSave = ev => {
+  if (!ev.allDay && ev.startTime && ev.endTime) {
+    const [sh, sm] = ev.startTime.split(':').map(Number);
+    const [eh, em] = ev.endTime.split(':').map(Number);
+    if (sh * 60 + sm >= eh * 60 + em) {
+      alert('結束時間必須晚於開始時間');
+      return;
     }
-    setModal(null);
-  };
+  }
+
+  const existingIdx = events.findIndex(e => e.id === ev.id);
+  let newEvents;
+  if (existingIdx >= 0) {
+    newEvents = [...events];
+    newEvents[existingIdx] = ev;
+  } else {
+    newEvents = [...events, ev];
+  }
+  saveEvents(newEvents);
+  setModal(null);
+};
 
   const handleDelete = id => {
     saveEvents(events.filter(e => e.id !== id));
