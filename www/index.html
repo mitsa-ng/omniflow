@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-  <script>
+<script>
   // ✅ 提升到全域作用域，並確保最先執行
   window.IS_CAPACITOR = typeof window !== 'undefined' && 
                        (window.Capacitor !== undefined || 
@@ -38,53 +38,104 @@ window.initSafeArea = async function() {
   }
 };
 
-// 3. 廣告服務定義 (確保在 startApp 之前就存在)
-window.AdService = {
-  async init() {
-    if (!window.IS_CAPACITOR) return;
-    const AdMob = window.Capacitor.Plugins.AdMob;
-    if (!AdMob) {
-      console.error("AdMob: 找不到插件實體");
-      return;
+// 3. IAP 服務定義
+window.IAPService = {
+    async init() {
+        if (!window.IS_CAPACITOR || !window.CdvPurchase) return;
+
+        const { store, ProductType, Platform } = window.CdvPurchase;
+        store.verbosity = store.DEBUG;
+
+        // 註冊產品 - 請確保 ID 與 Google Play 一致
+        store.register({
+            id: 'proupgrade', // 👈 這裡填入你剛才在網頁設定的「產品 ID」
+            type: ProductType.NON_CONSUMABLE,
+            platform: Platform.GOOGLE_PLAY,
+        });
+
+        // 監聽購買成功
+        store.when().approved((transaction) => {
+            console.log("IAP: 購買已核准");
+            transaction.verify();
+        }).verified((receipt) => {
+            console.log("IAP: 收據驗證成功");
+            receipt.finish();
+            
+            // 執行發貨：設為 Pro 並移除廣告
+            localStorage.setItem('is_pro_user', 'true');
+            alert("感謝購買！已為您永久解鎖專業版。");
+            
+            // 如果廣告正在顯示，嘗試隱藏它
+            if (window.AdService) window.AdService.hideBanner();
+        });
+
+        store.initialize([Platform.GOOGLE_PLAY]);
+    },
+
+    async purchasePro() {
+        const { store } = window.CdvPurchase;
+        const product = store.get('remove_ads_permanent');
+        if (product && product.canPurchase) {
+            product.getOffer().order();
+        } else {
+            alert("商店尚未準備就緒，請稍後再試。");
+        }
     }
-    try {
-      await AdMob.initialize();
-      console.log("AdMob: 初始化成功");
-      this.showBanner();
-    } catch (e) {
-      console.error("AdMob: 初始化異常", e);
-    }
-  },
-  async showBanner() {
-    const AdMob = window.Capacitor.Plugins.AdMob;
-    try {
-      await AdMob.showBanner({
-        adId: 'ca-app-pub-3940256099942544/6300978111', // 測試 ID
-        adSize: "ADAPTIVE_BANNER",
-        position: "TOP_CENTER", 
-            // ✅ 增加頂部間距，避免廣告貼死在最上方（可根據需求調整）
-        margin: 30
-      });
-      console.log("AdMob: Banner 請求已發送");
-// ✅ 廣告出現後，動態給 root 增加 padding
-        document.getElementById('root').style.paddingTop = '60px';
-    } catch (e) {
-        console.error("AdMob: Banner 顯示失敗", e);
-    }
-}
 };
 
-// 4. 統一啟動入口
+// 4. 廣告服務定義
+window.AdService = {
+  async init() {
+    // 如果是 Pro 用戶，直接跳過廣告初始化
+    if (localStorage.getItem('is_pro_user') === 'true') {
+        console.log("AdMob: 檢測為 Pro 用戶，不初始化廣告");
+        return;
+    }
+
+    if (!window.IS_CAPACITOR) return;
+    const AdMob = window.Capacitor.Plugins.AdMob;
+    if (!AdMob) return;
+
+    try {
+      await AdMob.initialize();
+      this.showBanner();
+    } catch (e) { console.error("AdMob: 異常", e); }
+  },
+
+  async showBanner() {
+    try {
+      await window.Capacitor.Plugins.AdMob.showBanner({
+        adId: 'ca-app-pub-7140980409106736/8245830916', 
+        adSize: "ADAPTIVE_BANNER",
+        position: "TOP_CENTER", 
+        margin: 17 // 建議改 50 避開系統狀態列
+      });
+      document.body.classList.add('ad-is-top');
+    } catch (e) { console.error(e); }
+  },
+
+  async hideBanner() {
+    try {
+      await window.Capacitor.Plugins.AdMob.removeBanner();
+      document.body.classList.remove('ad-is-top');
+      document.getElementById('root').style.paddingTop = 'var(--safe-area-inset-top, 0px)';
+    } catch (e) { console.error(e); }
+  }
+};
+
+// 5. 統一啟動入口
 async function startApp() {
-  console.log("App: 啟動流程開始");
   await window.initSafeArea();
+  
   if (window.IS_CAPACITOR) {
-    // 稍微延遲給予 UI 渲染空間
+    // 1. 先初始化商店，確認用戶身份
+    await window.IAPService.init();
+    
+    // 2. 根據身份決定是否載入廣告
     setTimeout(() => window.AdService.init(), 1000);
   }
 }
 
-// 監聽啟動時機
 if (window.IS_CAPACITOR) {
   document.addEventListener('deviceready', startApp);
 } else {
@@ -4015,6 +4066,71 @@ function Wheel(){
 ══════════════════════════════════════════ */
 function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,updateNavOrder,bossMode,toggleBossMode}){
   const [timeFormat,setTimeFormat]=useState(()=>localStorage.getItem('timeFormat')||'ampm');
+  const [isPro,setIsPro]=useState(()=>localStorage.getItem('is_pro_user')==='true');
+  const [iapStatus,setIapStatus]=useState(null); /* null | 'loading' | 'success' | 'error' | 'restored' */
+
+  const handlePurchasePro = async () => {
+    if(!window.IS_CAPACITOR){
+      setIapStatus('error');
+      setTimeout(()=>setIapStatus(null),3000);
+      return;
+    }
+    if(!window.CdvPurchase){
+      setIapStatus('error');
+      setTimeout(()=>setIapStatus(null),3000);
+      return;
+    }
+    setIapStatus('loading');
+    try {
+      const { store } = window.CdvPurchase;
+      const product = store.get('proupgrade');
+      if(product && product.canPurchase){
+        await product.getOffer().order();
+        // 購買結果由 IAPService 的 verified 回調處理
+        // 這裡輪詢等待 is_pro_user 被設定
+        const poll = setInterval(()=>{
+          if(localStorage.getItem('is_pro_user')==='true'){
+            clearInterval(poll);
+            setIsPro(true);
+            setIapStatus('success');
+            setTimeout(()=>setIapStatus(null),4000);
+          }
+        }, 800);
+        setTimeout(()=>clearInterval(poll), 60000); // 最多等 60 秒
+      } else {
+        setIapStatus('error');
+        setTimeout(()=>setIapStatus(null),3000);
+      }
+    } catch(e) {
+      console.error('IAP purchase error:', e);
+      setIapStatus('error');
+      setTimeout(()=>setIapStatus(null),3000);
+    }
+  };
+
+  const handleRestorePurchases = async () => {
+    if(!window.IS_CAPACITOR || !window.CdvPurchase){
+      setIapStatus('error');
+      setTimeout(()=>setIapStatus(null),3000);
+      return;
+    }
+    setIapStatus('loading');
+    try {
+      await window.CdvPurchase.store.restorePurchases();
+      setTimeout(()=>{
+        if(localStorage.getItem('is_pro_user')==='true'){
+          setIsPro(true);
+          setIapStatus('restored');
+        } else {
+          setIapStatus('error');
+        }
+        setTimeout(()=>setIapStatus(null),3500);
+      }, 2500);
+    } catch(e) {
+      setIapStatus('error');
+      setTimeout(()=>setIapStatus(null),3000);
+    }
+  };
   /* ── 自訂顏色（設定頁） ── */
   const [stShowCustomAccent, setStShowCustomAccent] = useState(false);
   const [stCustomAccentHex, setStCustomAccentHex]   = useState(customTheme.accent);
@@ -4794,6 +4910,7 @@ const handleExport = () => {
         )
       )
     ),
+    
 
     /* ── Custom theme editor ── */
     h('div',{className:'settings-section'},
@@ -5491,6 +5608,133 @@ showPushConfirm && h('div', { className: 'modal-overlay', onClick: () => setShow
           ),
           h('button',{className:'btn-cancel',onClick:()=>setExportConfirmPending(null)},'關閉')
         )
+      )
+    ),
+
+    /* ── IAP 解鎖無廣告 ── */
+    h('div',{className:'settings-section'},
+      h('div',{className:'settings-section-title'},'進階功能'),
+      h('div',{className:'card',style:{padding:'0',overflow:'hidden'}},
+        isPro
+          /* ── 已解鎖狀態 ── */
+          ? h('div',{style:{padding:'20px',display:'flex',alignItems:'center',gap:'14px'}},
+              h('div',{style:{
+                width:'46px',height:'46px',borderRadius:'14px',flexShrink:0,
+                background:'rgba(var(--accent-rgb),0.12)',
+                display:'flex',alignItems:'center',justifyContent:'center',fontSize:'22px',
+                fontFamily:'-apple-system,BlinkMacSystemFont,Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif'
+              }},'✅'),
+              h('div',{style:{flex:1,minWidth:0}},
+                h('div',{style:{fontSize:'15px',fontWeight:'800',color:'var(--accent)',marginBottom:'2px'}},'您已解鎖無廣告版'),
+                h('div',{style:{fontSize:'12px',color:'var(--text3)',lineHeight:'1.5'}},'感謝您的支持！廣告已永久移除，享受乾淨的使用體驗。')
+              )
+            )
+          /* ── 未解鎖狀態 ── */
+          : h('div',null,
+              /* 頂部橫幅 */
+              h('div',{style:{
+                background:'linear-gradient(135deg, rgba(var(--accent-rgb),0.18) 0%, rgba(var(--accent-rgb),0.06) 100%)',
+                borderBottom:'1px solid var(--border)',
+                padding:'18px 20px',
+                display:'flex',alignItems:'center',gap:'14px',
+              }},
+                h('div',{style:{
+                  width:'46px',height:'46px',borderRadius:'14px',flexShrink:0,
+                  background:'rgba(var(--accent-rgb),0.15)',
+                  display:'flex',alignItems:'center',justifyContent:'center',fontSize:'24px',
+                  fontFamily:'-apple-system,BlinkMacSystemFont,Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif'
+                }},'🚫'),
+                h('div',{style:{flex:1,minWidth:0}},
+                  h('div',{style:{fontSize:'15px',fontWeight:'800',color:'var(--text)',marginBottom:'3px'}},'永久移除廣告'),
+                  h('div',{style:{fontSize:'12px',color:'var(--text2)',lineHeight:'1.5'}},'一次購買，廣告永久消失。支持獨立開發，讓 OmniFlow 更好。')
+                )
+              ),
+              /* 特色列表 */
+              h('div',{style:{padding:'14px 20px',display:'flex',flexDirection:'column',gap:'8px',borderBottom:'1px solid var(--border)'}},
+                [['🎯','移除頂部橫幅廣告','保持畫面整潔，不再被廣告佔用空間'],
+                 ['⚡','一次解鎖永久生效','不是訂閱制，買一次終身有效'],
+                 ['💚','支持獨立開發','讓開發者繼續維護和改善 OmniFlow']].map(([icon,title,desc])=>
+                  h('div',{key:title,style:{display:'flex',alignItems:'flex-start',gap:'10px'}},
+                    h('span',{style:{fontSize:'16px',flexShrink:0,marginTop:'1px',fontFamily:'-apple-system,BlinkMacSystemFont,Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif'}},icon),
+                    h('div',null,
+                      h('div',{style:{fontSize:'13px',fontWeight:'700',color:'var(--text)',marginBottom:'1px'}},title),
+                      h('div',{style:{fontSize:'11px',color:'var(--text3)',lineHeight:'1.4'}},desc)
+                    )
+                  )
+                )
+              ),
+              /* 按鈕區 */
+              h('div',{style:{padding:'14px 20px',display:'flex',flexDirection:'column',gap:'8px'}},
+                /* 購買按鈕 */
+                h('button',{
+                  onClick: handlePurchasePro,
+                  disabled: iapStatus==='loading',
+                  style:{
+                    width:'100%',padding:'13px 16px',borderRadius:'10px',border:'none',
+                    background: iapStatus==='loading' ? 'var(--border)' : 'var(--accent)',
+                    color: iapStatus==='loading' ? 'var(--text3)' : 'var(--accent-fg)',
+                    fontSize:'14px',fontWeight:'800',fontFamily:'inherit',
+                    cursor: iapStatus==='loading' ? 'not-allowed' : 'pointer',
+                    display:'flex',alignItems:'center',justifyContent:'center',gap:'8px',
+                    transition:'all 0.2s',letterSpacing:'0.3px',
+                  }
+                },
+                  iapStatus==='loading'
+                    ? h('span',{style:{display:'flex',alignItems:'center',gap:'8px'}},
+                        h('span',{style:{
+                          width:'14px',height:'14px',border:'2px solid var(--text2)',
+                          borderTopColor:'transparent',borderRadius:'50%',
+                          display:'inline-block',animation:'spin 0.7s linear infinite'
+                        }}),
+                        '處理中…'
+                      )
+                    : h('span',{style:{display:'flex',alignItems:'center',gap:'6px'}},
+                        h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:'2.5',strokeLinecap:'round',strokeLinejoin:'round',style:{width:'16px',height:'16px'}},
+                          h('rect',{x:'1',y:'4',width:'22',height:'16',rx:'2',ry:'2'}),
+                          h('line',{x1:'1',y1:'10',x2:'23',y2:'10'})
+                        ),
+                        '立即解鎖無廣告'
+                      )
+                ),
+                /* 還原購買 */
+                h('button',{
+                  onClick: handleRestorePurchases,
+                  disabled: iapStatus==='loading',
+                  style:{
+                    width:'100%',padding:'8px 16px',borderRadius:'10px',
+                    border:'1px solid var(--border)',background:'transparent',
+                    color:'var(--text2)',fontSize:'12px',fontWeight:'600',fontFamily:'inherit',
+                    cursor: iapStatus==='loading' ? 'not-allowed' : 'pointer',
+                    transition:'all 0.2s',
+                  }
+                },'還原已購買項目'),
+                /* 狀態提示 */
+                iapStatus==='success' && h('div',{style:{
+                  display:'flex',alignItems:'center',gap:'6px',padding:'8px 12px',
+                  background:'rgba(var(--accent-rgb),0.1)',borderRadius:'8px',
+                  fontSize:'12px',color:'var(--accent)',fontWeight:'600',
+                }},
+                  h('span',{style:{fontFamily:'-apple-system,BlinkMacSystemFont,Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif'}},'🎉'),
+                  '購買成功！廣告已永久移除，感謝支持！'
+                ),
+                iapStatus==='restored' && h('div',{style:{
+                  display:'flex',alignItems:'center',gap:'6px',padding:'8px 12px',
+                  background:'rgba(var(--accent-rgb),0.1)',borderRadius:'8px',
+                  fontSize:'12px',color:'var(--accent)',fontWeight:'600',
+                }},
+                  h('span',{style:{fontFamily:'-apple-system,BlinkMacSystemFont,Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif'}},'✅'),
+                  '購買紀錄已成功還原！'
+                ),
+                iapStatus==='error' && h('div',{style:{
+                  display:'flex',alignItems:'center',gap:'6px',padding:'8px 12px',
+                  background:'rgba(255,107,107,0.1)',borderRadius:'8px',
+                  fontSize:'12px',color:'var(--danger)',fontWeight:'600',
+                }},
+                  h('span',{style:{fontFamily:'-apple-system,BlinkMacSystemFont,Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif'}},'⚠️'),
+                  window.IS_CAPACITOR ? '操作失敗，請稍後再試或確認網路連線。' : '此功能僅在 App 版本中可用。'
+                )
+              )
+            )
       )
     ),
 
