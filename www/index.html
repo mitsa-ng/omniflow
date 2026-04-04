@@ -63,7 +63,6 @@ window.IAPService = {
             
             // 執行發貨：設為 Pro 並移除廣告
             localStorage.setItem('is_pro_user', 'true');
-            alert("感謝購買！已為您永久解鎖專業版。");
             
             // 如果廣告正在顯示，嘗試隱藏它
             if (window.AdService) window.AdService.hideBanner();
@@ -108,7 +107,7 @@ window.AdService = {
         adId: 'ca-app-pub-7140980409106736/8245830916', 
         adSize: "ADAPTIVE_BANNER",
         position: "TOP_CENTER", 
-        margin: 17 // 建議改 50 避開系統狀態列
+        margin: 3 // 建議改 50 避開系統狀態列
       });
       document.body.classList.add('ad-is-top');
     } catch (e) { console.error(e); }
@@ -1373,7 +1372,7 @@ select.form-input option{background:var(--surface2);}
 </style>
 <script>
 (function() {
-  const OFFSET = -5;
+  const OFFSET = -10;
   // 判斷是否在 Capacitor 環境（Android/iOS）
   function isCapacitor() {
     return typeof window !== 'undefined' && 
@@ -4289,56 +4288,7 @@ const downloadOnMobile = async (json, fileName) => {
     dialogTitle: '儲存備份檔案',
   });
 };
-/* ── 核心登入啟動函式 ── 
-const handleGDriveLogin = async () => {
-  if (IS_ELECTRON) {
-    setSyncStatus('loading');
-    try {
-      const res = await window.electronAPI.gdriveLogin();
-      if (res.success) {
-        setSyncAccount({ email: res.email });
-        setSyncStatus('ok');
-      } else {
-        setSyncStatus('error');
-        setSyncMsg('登入取消或失敗');
-      }
-    } catch (e) {
-      setSyncStatus('error');
-      setSyncMsg('Electron 登入出錯');
-    }
-    return;
-  }
 
-  if (IS_CAPACITOR) {
-    try {
-      setSyncStatus('loading');
-      setSyncMsg('正在開啟瀏覽器...');
-      
-      const verifier = genVerifier();
-      localStorage.setItem('gdrive_pkce_verifier', verifier);
-      const challenge = await genChallenge(verifier);
-
-      // 建立 Google OAuth URL
-      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` + new URLSearchParams({
-        client_id: MOBILE_CLIENT_ID,
-        redirect_uri: MOBILE_REDIRECT_URI,
-        response_type: 'code',
-        scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email',
-        code_challenge: challenge,
-        code_challenge_method: 'S256',
-        access_type: 'offline',
-        prompt: 'consent'
-      }).toString();
-
-      const { Browser } = window.Capacitor.Plugins;
-      await Browser.open({ url: authUrl });
-    } catch (e) {
-      setSyncStatus('error');
-      setSyncMsg('無法開啟授權頁面');
-    }
-  }
-};
- */
 /* ── 處理換取回來的 Token ── */
 const handleFinalToken = async (tokens) => {
   try {
@@ -4726,7 +4676,7 @@ const handleExport = () => {
     'pomoSettings', 'pomoHistory', 'bossMode', 'timeFormat'
   ];
   const payload = {
-    _version: 'v1.6.0',
+    _version: 'v1.6.4',
     _exportedAt: new Date().toISOString(),
     _app: 'OmniFlow',
     data: {}
@@ -5731,7 +5681,7 @@ showPushConfirm && h('div', { className: 'modal-overlay', onClick: () => setShow
                   fontSize:'12px',color:'var(--danger)',fontWeight:'600',
                 }},
                   h('span',{style:{fontFamily:'-apple-system,BlinkMacSystemFont,Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif'}},'⚠️'),
-                  window.IS_CAPACITOR ? '操作失敗，請稍後再試或確認網路連線。' : '此功能僅在 App 版本中可用。'
+                  window.IS_CAPACITOR ? '操作失敗，請稍後再試或確認網路連線。' : '此功能僅在 Android/iOS 版本中可用，電腦上沒有廣告喔。'
                 )
               )
             )
@@ -5743,7 +5693,7 @@ showPushConfirm && h('div', { className: 'modal-overlay', onClick: () => setShow
       h('div',{className:'settings-section-title'},'關於 OmniFlow'),
       h('div',{className:'card'},
         h('div',{style:{display:'flex',flexDirection:'column',gap:'12px'}},
-          [['版本',' v1.6.0'],['資料儲存','本機/Google Drive'],['備份空間','Google Drive'],['AI 功能','尚未實作']].map(([k,v])=>
+          [['版本',' v1.6.4'],['資料儲存','本機/Google Drive'],['備份空間','Google Drive'],['神秘 功能','尚未實作']].map(([k,v])=>
             h('div',{key:k,style:{display:'flex',justifyContent:'space-between'}},
               h('span',{style:{fontSize:'13px',color:'var(--text2)',fontWeight:'600'}},k),
               h('span',{style:{fontSize:'13px',fontFamily:'DM Mono,monospace'}},v)

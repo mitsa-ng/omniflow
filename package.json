@@ -1,6 +1,6 @@
 {
   "name": "omniflow",
-  "version": "1.6.0",
+  "version": "v1.6.4",
   "author": "Nati",
   "description": "OmniFlow 模組化個人助理",
   "main": "main.js",
