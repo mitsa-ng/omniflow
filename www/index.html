@@ -10,7 +10,8 @@
   console.log("環境檢查完成，IS_CAPACITOR:", window.IS_CAPACITOR);
 </script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#d9dadb">
 <title>OmniFlow</title>
@@ -1547,7 +1548,7 @@ const DEFAULT_CATS=[
 const SCHED_COLORS=['#c8f264','#64b5f6','#f48fb1','#ffb74d','#81c784','#e57373','#ba68c8','#4dd0e1'];
 const NOTE_COLORS=['#c8f264','#64b5f6','#f48fb1','#ffb74d','#81c784','#ba68c8','#ffffff'];
 const DAYS=['日','一','二','三','四','五','六'];
-const EMOJIS=['🍜','🍔','🍣','🍺','☕','🍕','🍱','🥗','🍦','🍰','🚌','🚗','✈️','🛵','🚂','🚕','🛍️','👗','👟','💄','👜','🧥','🎮','🎬','🎵','🎲','📚','🎧','💊','🏥','💉','🩺','🏠','💡','📱','💻','🖥️','📷','💰','💼','📈','💳','🎁','🌱','🐶','🐱','❤️','⭐','🔧','📦','🎯','🏆','🌍','🎓','🏫','🔑','🎪','🍻','🥤','🛒','🧴'];
+const EMOJIS=['📆','🍜','🍔','🍣','🍺','☕','🍕','🍱','🥗','🍦','🍰','🚌','🚗','✈️','🛵','🚂','🚕','🛍️','👗','👟','💄','👜','🧥','🎮','🎬','🎵','🎲','📚','🎧','💊','🏥','💉','🩺','🏠','💡','📱','💻','🖥️','📷','💰','💼','📈','💳','🎁','🌱','🐶','🐱','❤️','⭐','🔧','📦','🎯','🏆','🌍','🎓','🏫','🔑','🎪','🍻','🥤','🛒','🧴'];
 const PRESET_THEMES=[
   {id:'lime',name:'Lime',bg:'#0e0f11',accent:'#c8f264'},
   {id:'sky',name:'Sky',bg:'#0a0f1a',accent:'#38bdf8'},
@@ -1724,58 +1725,58 @@ const musicStateRef = useRef({
   library: [], queue: [], currentId: null,
   repeat: 'none', shuffle: false,
 });  // 同 pomoStateRef 模式，給 event handler 用
-  const [tab,setTab]=useState('dashboard');
-  const [clockHM,setClockHM]=useState('');
-  const [clockFull,setClockFull]=useState('');
-  const [theme,setTheme]=useState(()=>DB.get('theme','lime'));
-  const [customTheme,setCustomTheme]=useState(()=>DB.get('customTheme',{accent:'#c8f264',bg:'#0e0f11',bgImage:''}));
-  const [navOrder,setNavOrder]=useState(()=>{
-    const saved = DB.get('navOrder', DEFAULT_NAV_ORDER);
-    // 若有新模組尚未在已儲存的排序中，自動補到設定前面
-    const missing = DEFAULT_NAV_ORDER.filter(id => !saved.includes(id) && id !== 'settings');
-    const settingsIdx = saved.indexOf('settings');
+const [tab,setTab]=useState('dashboard');
+const [isCrawling, setIsCrawling] = useState(false);
+const [captchaImg, setCaptchaImg] = useState(null); // 儲存從 Webview 抓回來的驗證碼圖
+const [clockHM,setClockHM]=useState('');
+const [clockFull,setClockFull]=useState('');
+const [theme,setTheme]=useState(()=>DB.get('theme','lime'));
+const [customTheme,setCustomTheme]=useState(()=>DB.get('customTheme',{accent:'#c8f264',bg:'#0e0f11',bgImage:''}));
+const [navOrder,setNavOrder]=useState(()=>{
+const saved = DB.get('navOrder', DEFAULT_NAV_ORDER);
+// 若有新模組尚未在已儲存的排序中，自動補到設定前面
+const missing = DEFAULT_NAV_ORDER.filter(id => !saved.includes(id) && id !== 'settings');
+const settingsIdx = saved.indexOf('settings');
     if(missing.length === 0) return saved;
-    const merged = [...saved];
-    // 插入到 settings 之前，若 settings 不存在就放最後
-    const insertAt = settingsIdx >= 0 ? settingsIdx : merged.length;
-    merged.splice(insertAt, 0, ...missing);
-    DB.set('navOrder', merged);
+const merged = [...saved];
+// 插入到 settings 之前，若 settings 不存在就放最後
+const insertAt = settingsIdx >= 0 ? settingsIdx : merged.length;
+  merged.splice(insertAt, 0, ...missing);
+  DB.set('navOrder', merged);
     return merged;
   });
-  const [alarmMsg,setAlarmMsg]=useState(null);
-  const [showMore,setShowMore]=useState(false);
-  const [bossMode,setBossMode]=useState(()=>DB.get('bossMode',false));
-  const toggleBossMode=()=>{ const v=!bossMode; setBossMode(v); DB.set('bossMode',v); };
-
-  /* ── 番茄鐘持久狀態（提升到 App，避免切 tab 重置）── */
-  const initPomoSettings=()=>DB.get('pomoSettings',{work:25,short:5,long:15,rounds:4});
-  const [pomoSettings,setPomoSettings]=useState(initPomoSettings);
-  const [pomoMode,setPomoMode]=useState('work');
-  const [pomoRunning,setPomoRunning]=useState(false);
-  const [pomoTimeLeft,setPomoTimeLeft]=useState(()=>initPomoSettings().work*60);
-  const [pomoRound,setPomoRound]=useState(1);
-  const [pomoCompleted,setPomoCompleted]=useState(0);
-  const [pomoHistory,setPomoHistory]=useState(()=>DB.get('pomoHistory',[]));
-  /* 執行時 ref：interval 和狀態鏡像 */
-  const pomoTickRef=useRef(null);
-  const pomoStateRef=useRef({
-    mode:'work', running:false,
+const [alarmMsg,setAlarmMsg]=useState(null);
+const [showMore,setShowMore]=useState(false);
+const [bossMode,setBossMode]=useState(()=>DB.get('bossMode',false));
+const toggleBossMode=()=>{ const v=!bossMode; setBossMode(v); DB.set('bossMode',v); };
+/* ── 番茄鐘持久狀態（提升到 App，避免切 tab 重置）── */
+const initPomoSettings=()=>DB.get('pomoSettings',{work:25,short:5,long:15,rounds:4});
+const [pomoSettings,setPomoSettings]=useState(initPomoSettings);
+const [pomoMode,setPomoMode]=useState('work');
+const [pomoRunning,setPomoRunning]=useState(false);
+const [pomoTimeLeft,setPomoTimeLeft]=useState(()=>initPomoSettings().work*60);
+const [pomoRound,setPomoRound]=useState(1);
+const [pomoCompleted,setPomoCompleted]=useState(0);
+const [pomoHistory,setPomoHistory]=useState(()=>DB.get('pomoHistory',[]));
+/* 執行時 ref：interval 和狀態鏡像 */
+const pomoTickRef=useRef(null);
+const pomoStateRef=useRef({
+   mode:'work', running:false,
     timeLeft:initPomoSettings().work*60,
     completedRounds:0, settings:initPomoSettings(), history:[]
   });
   /* 同步 state → ref */
-  useEffect(()=>{pomoStateRef.current.mode=pomoMode;},[pomoMode]);
-  useEffect(()=>{pomoStateRef.current.running=pomoRunning;},[pomoRunning]);
-  useEffect(()=>{pomoStateRef.current.timeLeft=pomoTimeLeft;},[pomoTimeLeft]);
-  useEffect(()=>{pomoStateRef.current.completedRounds=pomoCompleted;},[pomoCompleted]);
-  useEffect(()=>{pomoStateRef.current.settings=pomoSettings;},[pomoSettings]);
-  useEffect(()=>{pomoStateRef.current.history=pomoHistory;},[pomoHistory]);
+useEffect(()=>{pomoStateRef.current.mode=pomoMode;},[pomoMode]);
+useEffect(()=>{pomoStateRef.current.running=pomoRunning;},[pomoRunning]);
+useEffect(()=>{pomoStateRef.current.timeLeft=pomoTimeLeft;},[pomoTimeLeft]);
+useEffect(()=>{pomoStateRef.current.completedRounds=pomoCompleted;},[pomoCompleted]);
+useEffect(()=>{pomoStateRef.current.settings=pomoSettings;},[pomoSettings]);
+useEffect(()=>{pomoStateRef.current.history=pomoHistory;},[pomoHistory]);
   /* App unmount 時清理 */
-  useEffect(()=>()=>clearInterval(pomoTickRef.current),[]);
-
+useEffect(()=>()=>clearInterval(pomoTickRef.current),[]);
   /* Apply theme to DOM */
-  useEffect(()=>{
-    const root=document.documentElement;
+useEffect(()=>{
+  const root=document.documentElement;
     root.setAttribute('data-theme',theme);
     if(theme==='custom'){
       const {accent,bg,bgImage}=customTheme;
@@ -1804,9 +1805,9 @@ const musicStateRef = useRef({
   },[theme,customTheme]);
 
   /* 啟動頁面：Electron 從 main process 讀取，手機/網頁從 localStorage 讀取 */
-  useEffect(()=>{
+useEffect(()=>{
     const applyStartupTab = (tabId) => {
-      const valid = ['dashboard','notes','todo','accounting','clock','calc','wheel','schedule','browser','settings'];
+      const valid = ['dashboard','notes','todo','accounting','clock','calc','wheel','schedule','browser','music','settings'];
       if(valid.includes(tabId)) setTab(tabId);
     };
     if(window.electronAPI?.getStartupTab){
@@ -1818,7 +1819,7 @@ const musicStateRef = useRef({
   },[]);
 
   /* Clock */
-  useEffect(()=>{
+useEffect(()=>{
     const tick=()=>{
       const n=new Date();
       const hh=String(n.getHours()).padStart(2,'0');
@@ -1831,13 +1832,13 @@ const musicStateRef = useRef({
   },[]);
 
   /* 啟動時請求通知權限 + 建立 channels */
-  useEffect(()=>{
+useEffect(()=>{
     Notify.setupChannels();
     Notify.requestPermission();
   },[]);
 
   /* Alarm checker — 桌面版輪詢；手機版重新排程 */
-  useEffect(()=>{
+useEffect(()=>{
     const IS_NATIVE=!!(window?.Capacitor?.isNative);
 
     /* 手機版：把所有本週鬧鐘預排為 LocalNotification */
@@ -2028,7 +2029,7 @@ useEffect(() => {
   const mobileMain=nonSettings.slice(0,4);
   const moreItems=nonSettings.slice(4);
   const settingsMod=ALL_MODULES.find(m=>m.id==='settings');
-  const MOD_EMOJI={dashboard:'🏠', music:'🎵',calendar:'📅',accounting:'💳',schedule:'📅',todo:'✅',notes:'📝',wheel:'🎯',calc:'🔢',clock:'🕐',browser:'🌐',settings:'⚙️'};
+  const MOD_EMOJI={dashboard:'🏠', music:'🎵',calendar:'📆',accounting:'💳',schedule:'📚',todo:'✅',notes:'📝',wheel:'🎯',calc:'🔢',clock:'🕐',browser:'🌐',settings:'⚙️'};
 
   const goTo=id=>{setTab(id);setShowMore(false);};
 
@@ -4067,7 +4068,6 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
   const [timeFormat,setTimeFormat]=useState(()=>localStorage.getItem('timeFormat')||'ampm');
   const [isPro,setIsPro]=useState(()=>localStorage.getItem('is_pro_user')==='true');
   const [iapStatus,setIapStatus]=useState(null); /* null | 'loading' | 'success' | 'error' | 'restored' */
-
   const handlePurchasePro = async () => {
     if(!window.IS_CAPACITOR){
       setIapStatus('error');
@@ -4106,7 +4106,6 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
       setTimeout(()=>setIapStatus(null),3000);
     }
   };
-
   const handleRestorePurchases = async () => {
     if(!window.IS_CAPACITOR || !window.CdvPurchase){
       setIapStatus('error');
@@ -4166,7 +4165,6 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
   const [exportConfirmPending,setExportConfirmPending]=useState(null);
   const fileRef=useRef(null);
   const importRef=useRef(null);
-
   /* Jellyfin 設定 */
   const [jellyfinHost,setJellyfinHost]=useState(()=>DB.get('jellyfinHost',''));
   const [jellyfinSaved,setJellyfinSaved]=useState(false);
@@ -4178,12 +4176,10 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
     setJellyfinSaved(true);
     setTimeout(()=>setJellyfinSaved(false),2000);
   };
-
   /* 瀏覽器設定 */
   const [browserHomepage,setBrowserHomepage]=useState(()=>DB.get('browserHomepage',''));
   const [browserSearchEngine,setBrowserSearchEngine]=useState(()=>DB.get('browserSearchEngine','google'));
   const [browserSaved,setBrowserSaved]=useState(false);
-
   /* 啟動頁面設定 */
   const [startupTab,setStartupTabSetting]=useState(()=>DB.get('startupTab','dashboard'));
   const [startupSaved,setStartupSaved]=useState(false);
@@ -4192,7 +4188,7 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
     {id:'notes',     label:'筆記',    icon:'📝'},
     {id:'todo',      label:'待辦',    icon:'✅'},
     {id:'accounting',label:'記帳',    icon:'💰'},
-    {id:'schedule',  label:'課表',    icon:'📅'},
+    {id:'schedule',  label:'課表',    icon:'📚'},
     {id:'calendar',  label:'行事曆',  icon:'📆'},
     {id:'clock',     label:'時鐘',    icon:'⏰'},
     {id:'calc',      label:'計算機',  icon:'🧮'},
@@ -4208,7 +4204,8 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
     }
     setStartupSaved(true);
     setTimeout(()=>setStartupSaved(false), 2000);
-  };  const SEARCH_ENGINES=[
+  };  
+  const SEARCH_ENGINES=[
     {id:'google',  label:'Google',  url:'https://www.google.com/search?q='},
     {id:'bing',    label:'Bing',    url:'https://www.bing.com/search?q='},
     {id:'duckduck',label:'DuckDuckGo',url:'https://duckduckgo.com/?q='},
@@ -4221,28 +4218,21 @@ function Settings({theme,changeTheme,customTheme,updateCustomTheme,navOrder,upda
     setBrowserSaved(true);
     setTimeout(()=>setBrowserSaved(false),2000);
   };
-
 /* ══ Google Drive 雲端同步邏輯 ══════════════════════════════ */
 const IS_ELECTRON  = !!window.electronAPI?.isElectron;
 const IS_CAPACITOR = !!(window.Capacitor?.isNativePlatform?.());
 const CAN_SYNC = IS_ELECTRON || IS_CAPACITOR;
-
 // 配置資訊
 const MOBILE_REDIRECT_URI = 'https://omniflow-oauth.s11327050.workers.dev/callback';
 const MOBILE_CLIENT_ID = 'CLIENT_ID_REMOVED';
-
 const DATA_KEYS = [
-  'transactions', 'categories', 'events', 'todos', 'notes',
-  'wheelItems', 'navOrder', 'calcHistory',
-  'pomoSettings', 'pomoHistory', 'bossMode', 'startupTab', 'timeFormat'
+  'transactions', 'categories', 'events', 'todos', 'notes','navOrder', 'bossMode', 'startupTab', 'timeFormat'
 ];
-
 // --- States ---
 const [syncStatus, setSyncStatus] = useState('idle');
 const [syncMsg, setSyncMsg] = useState('');
 const [syncAccount, setSyncAccount] = useState(null);
 const [syncLastTime, setSyncLastTime] = useState(() => localStorage.getItem('syncLastTime') || '');
-
 /* ── 工具函式 ── */
 const getMobileToken = () => { try { return JSON.parse(localStorage.getItem('gdrive_mobile_token')); } catch { return null; } };
 const saveMobileToken = (t) => localStorage.setItem('gdrive_mobile_token', JSON.stringify(t));
@@ -4350,11 +4340,23 @@ const fetchPendingCode = async (retryCount = 0) => {
 
 /* ── 初始化監聽器 ── */
 useEffect(() => {
-  if (IS_CAPACITOR) {
+  // ★ Fix: Electron 也需要在 mount 時恢復登入狀態
+  if (IS_ELECTRON) {
+    window.electronAPI.gdriveGetStatus().then(status => {
+      if (status?.loggedIn) {
+        setSyncAccount({ email: status.email });
+        setSyncStatus('ok');
+        setSyncMsg(`已登入：${status.email}`);
+      }
+    }).catch(() => {});
+  } else if (IS_CAPACITOR) {
     const t = getMobileToken();
-    if (t?.email) setSyncAccount({ email: t.email });
+    if (t?.email) {
+      setSyncAccount({ email: t.email });
+      setSyncStatus('ok');
+      setSyncMsg(`已登入：${t.email}`);
+    }
 
-    // 處理 App 被外部 URL 喚醒 (Deep Link)
     const setupAppListener = async () => {
       const { App } = window.Capacitor.Plugins;
       App.addListener('appUrlOpen', async (data) => {
@@ -4542,23 +4544,23 @@ const driveDownload = async (token, fileId) => {
 
   /* 上傳（Push）— 先顯示確認視窗（含雲端摘要對比） */
   // null = 載入中, false = 雲端無備份, object = 雲端摘要資料
-  const [cloudPushSummary, setCloudPushSummary] = React.useState(null);
+const [cloudPushSummary, setCloudPushSummary] = React.useState(null);
 
-  const PUSH_COMPARE_KEYS = [
+const PUSH_COMPARE_KEYS = [
     { k: 'transactions', lbl: '記帳' },
     { k: 'todos',        lbl: '待辦' },
     { k: 'notes',        lbl: '筆記' },
     { k: 'events',       lbl: '課表' },
   ];
 
-  const getLocalPushCounts = () => {
-    const local = buildPayload();
-    const result = {};
-    PUSH_COMPARE_KEYS.forEach(({ k }) => { result[k] = (local.data[k] || []).length; });
+const getLocalPushCounts = () => {
+const local = buildPayload();
+const result = {};
+  PUSH_COMPARE_KEYS.forEach(({ k }) => { result[k] = (local.data[k] || []).length; });
     return result;
   };
 
-  const doPush = async () => {
+const doPush = async () => {
     setShowPushConfirm(false);
     setSyncStatus('loading'); setSyncMsg('正在上傳到 Google Drive…');
     try {
@@ -4577,9 +4579,9 @@ const driveDownload = async (token, fileId) => {
     } catch(e) { setSyncStatus('error'); setSyncMsg('❌ 上傳失敗：' + (e.message||'未知錯誤')); }
   };
 
-  const handlePush = async () => {
-    setCloudPushSummary(null); // 重置為「載入中」
-    setShowPushConfirm(true);
+const handlePush = async () => {
+  setCloudPushSummary(null); // 重置為「載入中」
+  setShowPushConfirm(true);
     try {
       let cloudCounts = false; // 預設：雲端無備份
       if (IS_ELECTRON) {
@@ -4613,7 +4615,7 @@ const driveDownload = async (token, fileId) => {
   };
 
   /* 下載並合併（Pull）*/
-  const handlePull = async () => {
+const handlePull = async () => {
     setSyncStatus('loading'); setSyncMsg('正在從 Google Drive 下載…');
     try {
       let content, modifiedTime;
@@ -4671,9 +4673,7 @@ const driveDownload = async (token, fileId) => {
 /* 導出數據 */
 const handleExport = () => {
   const EXPORT_KEYS = [
-    'transactions', 'categories', 'events', 'todos', 'notes',
-    'wheelItems', 'navOrder', 'calcHistory',
-    'pomoSettings', 'pomoHistory', 'bossMode', 'timeFormat'
+  'transactions', 'categories', 'events', 'todos', 'notes','navOrder', 'bossMode', 'startupTab', 'timeFormat'
   ];
   const payload = {
     _version: 'v1.6.4',
@@ -5198,7 +5198,7 @@ h('div', { className: 'settings-section' },
     navOrder.map((id, i) => {
       const mod = ALL_MODULES.find(m => m.id === id); 
       if (!mod) return null;
-      const MOD_ICON_MAP = { home: '🏠', music: '🎧', wallet: '💳', cal: '🗓', check: '✅', edit: '📝', disc: '🎯', calc: '🔢', clock: '🕐', browser: '🌐', gear: '⚙️' };
+      const MOD_ICON_MAP = { home: '🏠', music: '🎧', wallet: '💳',schedule:'📚', cal: '📆', check: '✅', edit: '📝', disc: '🎯', calc: '🔢', clock: '🕐', browser: '🌐', gear: '⚙️' };
       const posLabel = id === 'settings' ? '' : (i <= 3 ? `位置 ${i + 1}` : i === 4 ? '更多' : '');
       const posColor = id === 'settings' ? '' : i <= 3 ? 'var(--accent)' : 'var(--text3)';
       
@@ -5595,7 +5595,7 @@ showPushConfirm && h('div', { className: 'modal-overlay', onClick: () => setShow
                   fontFamily:'-apple-system,BlinkMacSystemFont,Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif'
                 }},'🚫'),
                 h('div',{style:{flex:1,minWidth:0}},
-                  h('div',{style:{fontSize:'15px',fontWeight:'800',color:'var(--text)',marginBottom:'3px'}},'永久移除廣告'),
+                  h('div',{style:{fontSize:'15px',fontWeight:'800',color:'var(--text)',marginBottom:'3px'}},'永久移除手機廣告'),
                   h('div',{style:{fontSize:'12px',color:'var(--text2)',lineHeight:'1.5'}},'一次購買，廣告永久消失。支持獨立開發，讓 OmniFlow 更好。')
                 )
               ),

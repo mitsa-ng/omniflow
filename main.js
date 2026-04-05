@@ -126,10 +126,17 @@ async function refreshAccessToken() {
   });
   if (!resp.ok) throw new Error('refresh_failed');
   const data = await resp.json();
+  // ★ Fix: Google 有時回傳 error 欄位（如 token 被撤銷），需清除 token 並拋出
+  if (data.error) {
+    console.error('[GDrive] refresh token 失效:', data.error);
+    clearGDriveToken();
+    throw new Error(`refresh_error: ${data.error}`);
+  }
   gdriveTokens = {
-    ...gdriveTokens,
+    ...gdriveTokens,                          // 保留既有的 refresh_token、email 等欄位
     access_token: data.access_token,
     expiry_date:  Date.now() + data.expires_in * 1000,
+    ...(data.refresh_token ? { refresh_token: data.refresh_token } : {}), // Google 偶爾會輪換
   };
   saveGDriveToken(gdriveTokens);
   return gdriveTokens.access_token;
@@ -278,7 +285,8 @@ ipcMain.handle('gdrive-login', async () => {
 
       if (code) {
         res.end('<html><body style="text-align:center;padding-top:50px;"><h2>✅ 登入成功！</h2><p>現在你可以關閉此瀏覽器視窗，並回到 OmniFlow App。</p></body></html>');
-        const cb = _oauthResolve;
+        const cb       = _oauthResolve;
+        const cbReject = _oauthReject; // ★ Fix: 在 closeOAuthServer 清除前先快照
         closeOAuthServer();
 
         try {
@@ -295,18 +303,26 @@ ipcMain.handle('gdrive-login', async () => {
           });
 
           const tokens = await tokenResp.json();
-          if (tokens.error) return reject(new Error(tokens.error));
+          // ★ Fix: 用 cbReject 而非外層已被清除的 reject
+          if (tokens.error) {
+            console.error('[GDrive] token exchange 失敗:', tokens.error);
+            return cbReject?.(new Error(tokens.error));
+          }
 
           tokens.expiry_date = Date.now() + tokens.expires_in * 1000;
-          saveGDriveToken(tokens);
 
+          // ★ Fix: 取得 email 並存入 token，之後 get-status 不需再打網路
           const userResp = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
             headers: { Authorization: `Bearer ${tokens.access_token}` },
           });
           const userInfo = await userResp.json();
+          tokens.email = userInfo.email; // 快取 email 到 token 檔
+
+          saveGDriveToken(tokens);
           cb?.({ email: userInfo.email });
         } catch(e) {
-          reject(e);
+          // ★ Fix: 用 cbReject 快照，closeOAuthServer 後仍能正確 reject
+          cbReject?.(e);
         }
       }
     });
@@ -334,16 +350,31 @@ ipcMain.handle('gdrive-login', async () => {
 
 /* ── IPC: 取得登入狀態 ───────────────────────────────────── */
 ipcMain.handle('gdrive-get-status', async () => {
-  if (!gdriveTokens) return { loggedIn: false };
+  // ★ Fix: 先檢查本地 token 是否存在且有 refresh_token，不需每次都打網路
+  if (!gdriveTokens?.refresh_token) return { loggedIn: false };
   try {
-    const token = await getAccessToken();
-    const resp  = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+    const token = await getAccessToken(); // 內部會自動 refresh（純本地 expiry 判斷）
+    // 只在有快取 email 時直接信任本地，不打網路
+    if (gdriveTokens.email) {
+      return { loggedIn: true, email: gdriveTokens.email };
+    }
+    // 舊版 token 檔沒有 email，打一次 userinfo 並快取
+    const resp = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
       headers: { Authorization: `Bearer ${token}` },
     });
+    if (!resp.ok) throw new Error(`userinfo_failed: ${resp.status}`);
     const info = await resp.json();
+    gdriveTokens.email = info.email;
+    saveGDriveToken(gdriveTokens);
     return { loggedIn: true, email: info.email };
   } catch(e) {
-    return { loggedIn: false };
+    console.warn('[GDrive] get-status 失敗:', e.message);
+    // refresh token 失效才真的登出；網路暫時不通不清除 token
+    if (e.message?.startsWith('refresh_error') || e.message === 'no_refresh_token') {
+      return { loggedIn: false };
+    }
+    // 網路問題：保留登入狀態，回傳快取 email（若有）
+    return { loggedIn: true, email: gdriveTokens?.email || null, offline: true };
   }
 });
 
