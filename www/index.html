@@ -7024,7 +7024,7 @@
     //    invoice-debug-html      html string
     // ═══════════════════════════════════════════════════════════
 
-    const TARGET_URL = 'https://www.einvoice.nat.gov.tw/portal/btc/mobile/btc502w/detail';
+    const TARGET_URL = 'https://www.einvoice.nat.gov.tw/portal/btc/mobile/btc502w/search';
 
     const STATE = {
       IDLE: 'idle', OPENING: 'opening', CAPTCHA_READY: 'captcha_ready',
@@ -7032,10 +7032,13 @@
     };
 
     let _state = STATE.IDLE;
-    let _browserRef = null;
+    let _browserRef = null; // 'capacitor' or webview element
+    let _browserRef_obj = null; // Cordova IAB instance
     let _retryCount = 0;
     let _isSyncing = false;
     let _isExtractingCaptcha = false;
+    let _lastCaptchaErr = '';
+    let _lastUrl = '';
     const MAX_RETRY = 3;
 
     function emit(name, detail) {
@@ -7061,13 +7064,15 @@
 
     async function _exec(code, payload = null) {
       if (_browserRef === 'capacitor') {
-        const IAB = window.Capacitor?.Plugins?.InAppBrowser;
-        if (!IAB) throw new Error('InAppBrowser plugin 不存在');
-        const res = await IAB.executeScript({ code });
-        // Capacitor IAB v6 回傳 { value } 或 { result }，也可能直接是值
-        if (res && typeof res === 'object' && 'value' in res) return res.value;
-        if (res && typeof res === 'object' && 'result' in res) return res.result;
-        return res ?? null;
+        const IAB = window.cordova?.InAppBrowser;
+        if (!_browserRef_obj || !IAB) throw new Error('Cordova InAppBrowser 未就緒');
+        return new Promise((resolve) => {
+          _browserRef_obj.executeScript({ code }, (res) => {
+            // Cordova executeScript 回傳結果通常包裹在陣列中 [result]
+            const val = Array.isArray(res) ? res[0] : res;
+            resolve(val ?? null);
+          });
+        });
       } else if (_browserRef?.executeJavaScript) {
         return await _browserRef.executeJavaScript(code);
       }
@@ -7076,17 +7081,14 @@
 
     function _cleanup() {
       try {
-        if (_browserRef === 'capacitor') {
-          const IAB = window.Capacitor?.Plugins?.InAppBrowser;
-          if (IAB) {
-            // Capacitor IAB v6: closeWebView()，舊版 fallback close()
-            (IAB.closeWebView || IAB.close)?.call(IAB);
-          }
+        if (_browserRef === 'capacitor' && _browserRef_obj) {
+          _browserRef_obj.close();
         } else if (_browserRef?.parentNode) {
           _browserRef.parentNode.remove();
         }
       } catch (_) { }
       _browserRef = null;
+      _browserRef_obj = null;
     }
 
     // ── STEP 1: 開啟 webview ──────────────────────────────────
@@ -7097,46 +7099,30 @@
       _cleanup();
       setState(STATE.OPENING, '啟動瀏覽器中…');
 
-      if (window.IS_CAPACITOR && window.Capacitor?.Plugins?.InAppBrowser) {
+      if (window.IS_CAPACITOR && window.cordova?.InAppBrowser) {
         try {
-          const IAB = window.Capacitor.Plugins.InAppBrowser;
+          const IAB = window.cordova.InAppBrowser;
+          _browserRef = 'capacitor';
 
-          // 先移除舊的 listeners 避免重複觸發
-          try { await IAB.removeAllListeners(); } catch (_) { }
+          // 開啟視窗以便除錯 (開發階段先不隱藏)
+          // 移除 beforeload=yes 以免卡死載入流程
+          const browser = IAB.open(TARGET_URL, '_blank', 'location=no,hidden=yes,clearcache=yes,clearsessioncache=yes');
+          _browserRef_obj = browser;
 
-          // 等待 pageLoaded 再擷取驗證碼（取代盲等 delay）
-          let _pageLoadedResolve = null;
-          const pageLoadedPromise = new Promise(res => { _pageLoadedResolve = res; });
-          await IAB.addListener('pageLoaded', (e) => {
-            console.log('[InvoiceManager] Capacitor pageLoaded:', e?.url);
-            _pageLoadedResolve?.(e?.url);
-            _pageLoadedResolve = null;
+          browser.addEventListener('loadstop', async (e) => {
+            console.log('[InvoiceManager] Cordova 頁面已載入:', e.url);
+            _lastUrl = e.url;
+            await delay(2000);
+            await _stepExtractCaptcha();
           });
-          await IAB.addListener('browserFinished', () => {
-            // 使用者手動關閉 WebView
+
+          browser.addEventListener('exit', () => {
             if (_state !== STATE.DONE && _state !== STATE.ERROR) {
               error('使用者關閉了瀏覽器視窗');
             }
           });
-
-          // Capacitor IAB v6 openWebView — 不用 options wrapper
-          await IAB.openWebView({
-            url: TARGET_URL,
-            title: '財政部電子發票查詢',
-            visibleStatusBar: true,
-          });
-          _browserRef = 'capacitor';
-
-          // 等待 pageLoaded，最多 15 秒後 fallback
-          const raceTimeout = new Promise(res => setTimeout(() => res('timeout'), 15000));
-          const result = await Promise.race([pageLoadedPromise, raceTimeout]);
-          if (result === 'timeout') {
-            console.warn('[InvoiceManager] pageLoaded 超時，嘗試繼續擷取驗證碼');
-          }
-          await delay(1000); // 給 JS 渲染一點時間
-          await _stepExtractCaptcha();
         } catch (e) {
-          error('InAppBrowser 開啟失敗：' + e.message);
+          error('Cordova InAppBrowser 開啟失敗：' + e.message);
         }
       } else {
         // Electron webview fallback
@@ -7173,10 +7159,30 @@
         setState(STATE.OPENING, '正在擷取驗證碼…');
         for (let i = 0; i < 5; i++) {
           const script = `(function() {
-          const sels = ['#captcha-img','img[id*="aptcha" i]','img[src*="captcha" i]','img[src*="kaptcha" i]','img[alt*="驗證碼"]','img[alt*="captcha" i]'];
+          const allImgs = Array.from(document.querySelectorAll('img')).map(it => ({ id: it.id, src: it.src, alt: it.alt, w: it.naturalWidth, h: it.naturalHeight }));
+          const allIframes = Array.from(document.querySelectorAll('iframe')).map(it => it.src);
+          const pageBrief = document.body ? document.body.innerText.substring(0, 50).replace(/\\n/g, ' ') : 'NO_BODY';
+          
+          const sels = ['#captcha_img', '#captcha-img', 'img[id*="aptcha" i]', 'img[src*="captcha" i]', 'img[alt*="驗證碼"]'];
           let img = null;
           for (const s of sels) { img = document.querySelector(s); if (img && img.naturalWidth > 0) break; }
-          if (!img) return JSON.stringify({ ok: false, reason: 'img_not_found' });
+          
+          // 如果還是找不到，進行特徵辨識 (尤其是寬高比在 2:1 到 4:1 之間的圖片)
+          if (!img) {
+            img = document.querySelector('img[src*="validate" i]') || 
+                  document.querySelector('img[src*="code" i]') ||
+                  document.querySelector('img[src*="captcha" i]');
+                  
+            if (!img) {
+              // 最後手段：搜尋符合驗證碼常見尺寸的圖片
+              img = Array.from(document.querySelectorAll('img')).find(it => 
+                it.naturalWidth >= 80 && it.naturalWidth <= 200 && 
+                it.naturalHeight >= 25 && it.naturalHeight <= 80
+              );
+            }
+          }
+
+          if (!img) return JSON.stringify({ ok: false, reason: 'img_not_found', srcs: allImgs.map(i=>i.src.split('/').pop().split('?')[0]).slice(0,5), frames: allIframes, text: pageBrief });
           try {
             const c = document.createElement('canvas');
             c.width = img.naturalWidth || img.width || 120;
@@ -7195,13 +7201,21 @@
               emit('invoice-captcha-ready', res.b64);
               return true;
             }
+            if (res && res.reason) {
+              const srcs = res.srcs && res.srcs.length ? ' SRC:' + res.srcs.join(',') : '';
+              const frames = res.frames && res.frames.length ? ' FRM:' + res.frames.length : '';
+              const text = res.text ? ' TXT:' + res.text : '';
+              _lastCaptchaErr = res.reason + srcs + frames + text;
+            }
             console.warn('[InvoiceManager] 驗證碼未就緒，重試 ' + (i + 1), res);
           } catch (e) {
             console.error('[InvoiceManager] 擷取驗證碼異常:', e);
           }
-          await delay(2000);
+          await delay(8000);
         }
-        error('無法擷取驗證碼，請確認網路連線。');
+        const lastErr = _lastCaptchaErr || 'img_not_found';
+        const urlBrief = _lastUrl ? _lastUrl.split('/').pop() : 'unknown';
+        error(`無法擷取驗證碼 (${lastErr} @ ${urlBrief})，請確認是否為載入頁面。`);
         return false;
       } finally {
         _isExtractingCaptcha = false;
@@ -7758,7 +7772,7 @@
           setMsg('❌ 此功能僅支援桌面版（Electron）或手機版（Android/iOS）');
           return;
         }
-        if (isCapacitor && !window.Capacitor?.Plugins?.InAppBrowser) {
+        if (isCapacitor && !window.cordova?.InAppBrowser) {
           setMsg('❌ 找不到 InAppBrowser plugin，請確認 Capacitor 版本正確並重新建置 App');
           return;
         }
