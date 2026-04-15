@@ -13,3 +13,5 @@ text
 client_secret_CLIENT_ID_REMOVED.json
 client_secret_CLIENT_ID_REMOVED.json
 client_secret_CLIENT_ID_REMOVED.json
+.spectra/
+openspec/.vector-search.db*

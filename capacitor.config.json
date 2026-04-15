@@ -1,12 +1,14 @@
 {
   "appId": "com.omniflowlite.app",
-  "appName": "OmniFlow Lite",
+  "appName": "OmniFlow",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https",
     "iosScheme": "https",
-    "allowNavigation": ["*"]
+    "allowNavigation": [
+      "*"
+    ]
   },
   "android": {
     "allowMixedContent": false,
@@ -19,7 +21,7 @@
   },
   "plugins": {
     "AdMob": {
-      "appId": "ca-app-pub-7140980409106736~5219483371" 
+      "appId": "ca-app-pub-7140980409106736~5219483371"
     },
     "SplashScreen": {
       "launchShowDuration": 0
