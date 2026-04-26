@@ -88,6 +88,8 @@
     // 4. 廣告服務定義
     window.AdService = {
       async init() {
+        //return; // FIXME: TODO: Remove before production release (Developer manual bypass)
+
         // 如果是 Pro 用戶，直接跳過廣告初始化
         if (localStorage.getItem('is_pro_user') === 'true') {
           console.log("AdMob: 檢測為 Pro 用戶，不初始化廣告");
@@ -260,8 +262,8 @@
       --nav-h: 64px;
       --header-h: 56px;
       --sidebar-w: 220px;
-      --safe-top: 0px;
-      --safe-bottom: 0px;
+      --safe-top: var(--safe-area-inset-top, 0px);
+      --safe-bottom: var(--safe-area-inset-bottom, 0px);
     }
 
     * {
@@ -345,8 +347,7 @@
     /* ── Header（只在手機顯示） ── */
     .header {
       display: none;
-      height: calc(var(--header-h) + var(--safe-top, 0px));
-      padding-top: var(--safe-top, 0px);
+      height: var(--header-h);
       padding-left: 20px;
       padding-right: 20px;
       align-items: center;
@@ -1309,34 +1310,24 @@
       inset: 0;
       background: rgba(0, 0, 0, 0.65);
       display: flex;
-      align-items: flex-end;
+      align-items: center;
+      justify-content: center;
       z-index: 200;
       backdrop-filter: blur(6px);
       animation: fadeIn 0.15s ease;
     }
 
-    @media(min-width:600px) {
-      .modal-overlay {
-        align-items: center;
-        justify-content: center;
-      }
-
-      .modal {
-        border-radius: 16px !important;
-        max-width: 520px !important;
-        margin: 0 16px;
-      }
-    }
-
     .modal {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 20px 20px 0 0;
-      width: 100%;
+      border-radius: 20px;
+      width: 92%;
+      max-width: 480px;
       padding: 24px;
-      animation: slideUp 0.2s ease;
-      max-height: 92vh;
+      animation: modalIn 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      max-height: 85vh;
       overflow-y: auto;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
     }
 
     @keyframes fadeIn {
@@ -1349,13 +1340,15 @@
       }
     }
 
-    @keyframes slideUp {
+    @keyframes modalIn {
       from {
-        transform: translateY(100%)
+        opacity: 0;
+        transform: scale(0.95) translateY(10px);
       }
 
       to {
-        transform: translateY(0)
+        opacity: 1;
+        transform: scale(1) translateY(0);
       }
     }
 
