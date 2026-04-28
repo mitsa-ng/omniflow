@@ -88,7 +88,7 @@
     // 4. 廣告服務定義
     window.AdService = {
       async init() {
-        //return; // FIXME: TODO: Remove before production release (Developer manual bypass)
+        return; // FIXME: TODO: Remove before production release (Developer manual bypass)
 
         // 如果是 Pro 用戶，直接跳過廣告初始化
         if (localStorage.getItem('is_pro_user') === 'true') {
@@ -5938,6 +5938,7 @@
   </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script>
     const { useState, useEffect, useRef, useCallback } = React;
     const h = React.createElement;
@@ -5945,6 +5946,10 @@
     const DB = {
       get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
       set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }
+    };
+    const BarcodeDB = {
+      get: () => DB.get('omniflow_barcodes', []),
+      set: (list) => DB.set('omniflow_barcodes', list)
     };
 
     /* ── Constants ── */
@@ -5978,10 +5983,11 @@
       { id: 'browser', label: '瀏覽器', icon: 'browser' },
       { id: 'settings', label: '設定', icon: 'gear' },
       { id: 'calendar', label: '行事曆', icon: 'cal2' },
-      { id: 'music', label: '音樂', icon: 'music' }
+      { id: 'music', label: '音樂', icon: 'music' },
+      { id: 'barcodes', label: '條碼管理', icon: 'wallet' }
     ];
     const DEFAULT_NAV_ORDER = ['dashboard', 'accounting', 'music'
-      , 'schedule', 'calendar', 'todo', 'notes', 'wheel', 'calc', 'clock', 'browser', 'settings'];
+      , 'schedule', 'calendar', 'todo', 'notes', 'wheel', 'calc', 'clock', 'browser', 'settings', 'barcodes'];
 
     /* ── SVG Icons ── */
     const SVG_PATHS = {
@@ -6231,8 +6237,103 @@
       },
     };
 
+    function BarcodeManager() {
+      const [barcodes, setBarcodes] = useState(BarcodeDB.get());
+      const [editId, setEditId] = useState(null);
+
+      const hasCarrier = barcodes.some(b => b.type === 'carrier');
+      const isEditingCarrier = editId && barcodes.find(b => b.id === editId)?.type === 'carrier';
+
+      const [form, setForm] = useState({ name: '', value: '', type: hasCarrier ? 'membership' : 'carrier' });
+
+      const saveBarcodes = (newList) => {
+        setBarcodes(newList);
+        BarcodeDB.set(newList);
+      };
+
+      const handleSave = () => {
+        if (!form.name || !form.value) return;
+        let newList = [...barcodes];
+        if (editId) {
+          newList = newList.map(b => b.id === editId ? { ...b, ...form } : b);
+        } else {
+          newList.push({ id: nanoid(), ...form });
+        }
+        saveBarcodes(newList);
+        const newHasCarrier = newList.some(b => b.type === 'carrier');
+        setForm({ name: '', value: '', type: newHasCarrier ? 'membership' : 'carrier' });
+        setEditId(null);
+      };
+
+      const handleEdit = (b) => {
+        setEditId(b.id);
+        setForm({ name: b.name, value: b.value, type: b.type });
+      };
+
+      const handleDelete = (id) => {
+        if (confirm('確定刪除這個條碼嗎？')) {
+          saveBarcodes(barcodes.filter(b => b.id !== id));
+        }
+      };
+
+      return h('div', { className: 'content' },
+        h('div', { className: 'page-header' },
+          h('div', { className: 'section-title' }, '條碼管理'),
+          h('div', { className: 'section-meta' }, `共 ${barcodes.length} 組`)
+        ),
+        h('div', { className: 'card' },
+          h('div', { className: 'card-title' }, editId ? '編輯條碼' : '新增條碼'),
+          h('div', { style: { display: 'flex', gap: '10px', marginBottom: '10px' } },
+            h('select', {
+              value: form.type,
+              onChange: e => setForm({ ...form, type: e.target.value }),
+              style: { padding: '8px', borderRadius: '8px', background: 'var(--surface2)', color: 'var(--text)', border: '1px solid var(--border)' }
+            },
+              (!hasCarrier || isEditingCarrier) && h('option', { value: 'carrier' }, '載具'),
+              h('option', { value: 'membership' }, '會員')
+            ),
+            h('input', {
+              type: 'text', placeholder: '名稱 (如：全聯)', value: form.name,
+              onChange: e => setForm({ ...form, name: e.target.value }),
+              style: { flex: 1, padding: '8px', borderRadius: '8px', background: 'var(--surface2)', color: 'var(--text)', border: '1px solid var(--border)' }
+            })
+          ),
+          h('div', { style: { display: 'flex', gap: '10px', marginBottom: '10px' } },
+            h('input', {
+              type: 'text', placeholder: '條碼內容 (如：/1234567)', value: form.value,
+              onChange: e => setForm({ ...form, value: e.target.value }),
+              style: { flex: 1, padding: '8px', borderRadius: '8px', background: 'var(--surface2)', color: 'var(--text)', border: '1px solid var(--border)' }
+            })
+          ),
+          h('button', {
+            onClick: handleSave,
+            style: { width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--accent)', color: 'var(--accent-fg)', border: 'none', fontWeight: 'bold' }
+          }, editId ? '儲存變更' : '新增條碼'),
+          editId && h('button', {
+            onClick: () => { setEditId(null); setForm({ name: '', value: '', type: hasCarrier ? 'membership' : 'carrier' }); },
+            style: { width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--surface2)', color: 'var(--text)', border: '1px solid var(--border)', marginTop: '8px', fontWeight: 'bold' }
+          }, '取消')
+        ),
+        barcodes.length > 0 && h('div', { className: 'card' },
+          h('div', { className: 'card-title' }, '已儲存條碼'),
+          h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
+            barcodes.map(b => h('div', { key: b.id, style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'var(--surface2)', borderRadius: '8px' } },
+              h('div', null,
+                h('div', { style: { fontWeight: 'bold', fontSize: '14px' } }, b.name, h('span', { style: { fontSize: '10px', color: 'var(--text2)', marginLeft: '8px', background: 'var(--surface)', padding: '2px 6px', borderRadius: '4px' } }, b.type === 'carrier' ? '載具' : '會員')),
+                h('div', { style: { fontSize: '12px', color: 'var(--text3)', marginTop: '4px', fontFamily: 'monospace' } }, b.value)
+              ),
+              h('div', { style: { display: 'flex', gap: '8px' } },
+                h('button', { onClick: () => handleEdit(b), style: { background: 'transparent', border: 'none', color: 'var(--text2)', padding: '4px' } }, Ic({ d: SVG_PATHS.edit, size: 16 })),
+                h('button', { onClick: () => handleDelete(b.id), style: { background: 'transparent', border: 'none', color: 'var(--danger)', padding: '4px' } }, Ic({ d: SVG_PATHS.trash, size: 16 }))
+              )
+            ))
+          )
+        ),
+        h('div', { className: 'spacer' })
+      );
+    }
+
     function App() {
-      /* ── 音樂播放器持久狀態（提升到 App，避免切 tab 重置）── */
       /* ── 音樂播放器持久狀態（提升到 App，避免切 tab 重置）── */
       const audioRef = useRef(null);
       const [musicLibrary, setMusicLibrary] = useState(() => DB.get('musicLibrary', []));
@@ -6601,6 +6702,7 @@
             }),
             tab === 'calendar' && h(Calendar),
             tab === 'browser' && h(Browser),
+            tab === 'barcodes' && h(BarcodeManager),
             tab === 'music' && h(Music, {
               audioRef,
               musicLibrary, setMusicLibrary,
@@ -6671,6 +6773,88 @@
     /* ══════════════════════════════════════════
        DASHBOARD
     ══════════════════════════════════════════ */
+    function BarcodeWidget({ setTab }) {
+      const [barcodes, setBarcodes] = useState(BarcodeDB.get());
+      const [activeTab, setActiveTab] = useState('carrier');
+      const [activeIndex, setActiveIndex] = useState(0);
+      const svgRef = useRef(null);
+
+      // Refresh on mount in case it was edited in manager
+      useEffect(() => {
+        setBarcodes(BarcodeDB.get());
+      }, []);
+
+      useEffect(() => {
+        setActiveIndex(0);
+      }, [activeTab]);
+
+      const filteredBarcodes = barcodes.filter(b => b.type === activeTab);
+      const safeIndex = Math.min(activeIndex, Math.max(0, filteredBarcodes.length - 1));
+      const activeBarcode = filteredBarcodes[safeIndex];
+
+      useEffect(() => {
+        if (svgRef.current && activeBarcode) {
+          try {
+            JsBarcode(svgRef.current, activeBarcode.value, {
+              format: activeTab === 'carrier' ? "CODE39" : "CODE128",
+              background: "transparent",
+              lineColor: "currentColor",
+              width: 2,
+              height: 60,
+              displayValue: false,
+              margin: 0
+            });
+          } catch (e) {
+            console.error("JsBarcode error:", e);
+          }
+        }
+      }, [activeBarcode, activeTab]);
+
+      if (barcodes.length === 0) return null;
+
+      return h('div', { className: 'card', style: { marginBottom: '14px', padding: '16px' } },
+        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' } },
+          h('div', { style: { display: 'flex', gap: '8px', background: 'var(--surface2)', padding: '4px', borderRadius: '12px' } },
+            ['carrier', 'membership'].map(type =>
+              h('button', {
+                key: type,
+                onClick: () => setActiveTab(type),
+                style: {
+                  background: activeTab === type ? 'var(--surface)' : 'transparent',
+                  color: activeTab === type ? 'var(--text)' : 'var(--text2)',
+                  border: 'none',
+                  padding: '6px 16px',
+                  borderRadius: '8px',
+                  fontWeight: 'bold',
+                  fontSize: '12px',
+                  boxShadow: activeTab === type ? '0 2px 4px rgba(0,0,0,0.1)' : 'none'
+                }
+              }, type === 'carrier' ? '載具' : '會員')
+            )
+          ),
+          h('button', {
+            onClick: () => setTab('barcodes'),
+            style: { background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '12px', fontWeight: 'bold' }
+          }, '管理')
+        ),
+        activeBarcode ? h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', background: '#fff', color: '#000', padding: '16px', borderRadius: '12px', width: '100%', boxSizing: 'border-box', position: 'relative' } },
+          filteredBarcodes.length > 1 && h('button', {
+            onClick: () => setActiveIndex((safeIndex - 1 + filteredBarcodes.length) % filteredBarcodes.length),
+            style: { position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', background: 'var(--surface2)', color: 'var(--text)', border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', opacity: 0.9, boxShadow: '0 2px 5px rgba(0,0,0,0.2)' }
+          }, '❮'),
+          h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', padding: '0 36px', boxSizing: 'border-box' } },
+            h('img', { ref: svgRef, style: { maxWidth: '100%', height: 'auto', maxHeight: '100px', objectFit: 'contain' } }),
+            h('div', { style: { marginTop: '8px', fontSize: '16px', letterSpacing: '2px', fontWeight: 'bold', fontFamily: 'monospace', wordBreak: 'break-all', textAlign: 'center' } }, activeBarcode.value),
+            filteredBarcodes.length > 1 && h('div', { style: { fontSize: '11px', color: 'var(--text3)', marginTop: '4px', fontWeight: 'bold' } }, `${safeIndex + 1} / ${filteredBarcodes.length} - ${activeBarcode.name}`)
+          ),
+          filteredBarcodes.length > 1 && h('button', {
+            onClick: () => setActiveIndex((safeIndex + 1) % filteredBarcodes.length),
+            style: { position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'var(--surface2)', color: 'var(--text)', border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', opacity: 0.9, boxShadow: '0 2px 5px rgba(0,0,0,0.2)' }
+          }, '❯')
+        ) : h('div', { style: { textAlign: 'center', padding: '20px', color: 'var(--text3)', fontSize: '12px' } }, '未設定此類型的條碼')
+      );
+    }
+
     function Dashboard({ setTab, bossMode }) {
       const txns = DB.get('transactions', []);
       const todos = DB.get('todos', []);
@@ -6714,6 +6898,9 @@
           h('div', { className: 'section-title' }, '今日總覽'),
           h('div', { className: 'section-meta' }, today.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'short' }))
         ),
+
+        /* ── 條碼小工具 ── */
+        h(BarcodeWidget, { setTab }),
 
         /* ── 本日支出英雄卡片 ── */
         h('div', { className: 'today-expense-card', onClick: () => setTab('accounting') },
@@ -10162,7 +10349,7 @@
           'transactions', 'categories', 'events', 'todos', 'notes', 'navOrder', 'bossMode', 'startupTab', 'timeFormat'
         ];
         const payload = {
-          _version: 'v1.6.8',
+          _version: 'v1.6.9',
           _exportedAt: new Date().toISOString(),
           _app: 'OmniFlow',
           data: {}
@@ -11207,7 +11394,7 @@
           h('div', { className: 'settings-section-title' }, '關於 OmniFlow'),
           h('div', { className: 'card' },
             h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
-              [['版本', ' v1.6.8'], ['資料儲存', '本機/Google Drive'], ['備份空間', 'Google Drive'], ['神秘 功能', '尚未實作']].map(([k, v]) =>
+              [['版本', ' v1.6.9'], ['資料儲存', '本機/Google Drive'], ['備份空間', 'Google Drive'], ['神秘 功能', '尚未實作']].map(([k, v]) =>
                 h('div', { key: k, style: { display: 'flex', justifyContent: 'space-between' } },
                   h('span', { style: { fontSize: '13px', color: 'var(--text2)', fontWeight: '600' } }, k),
                   h('span', { style: { fontSize: '13px', fontFamily: 'DM Mono,monospace' } }, v)
