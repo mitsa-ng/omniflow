@@ -6432,7 +6432,7 @@
       /* 啟動頁面：Electron 從 main process 讀取，手機/網頁從 localStorage 讀取 */
       useEffect(() => {
         const applyStartupTab = (tabId) => {
-          const valid = ['dashboard', 'notes', 'todo', 'accounting', 'clock', 'calc', 'wheel', 'schedule', 'browser', 'music', 'settings'];
+          const valid = ['dashboard', 'notes', 'todo', 'accounting', 'clock', 'calc', 'wheel', 'schedule', 'calendar', 'browser', 'music', 'settings', 'barcodes'];
           if (valid.includes(tabId)) setTab(tabId);
         };
         if (window.electronAPI?.getStartupTab) {
@@ -6654,7 +6654,7 @@
       const mobileMain = nonSettings.slice(0, 4);
       const moreItems = nonSettings.slice(4);
       const settingsMod = ALL_MODULES.find(m => m.id === 'settings');
-      const MOD_EMOJI = { dashboard: '🏠', music: '🎵', calendar: '📆', accounting: '💳', schedule: '📚', todo: '✅', notes: '📝', wheel: '🎯', calc: '🔢', clock: '🕐', browser: '🌐', settings: '⚙️' };
+      const MOD_EMOJI = { dashboard: '🏠', music: '🎵', calendar: '📆', accounting: '💳', schedule: '📚', todo: '✅', notes: '📝', wheel: '🎯', calc: '🔢', clock: '🕐', browser: '🌐', settings: '⚙️', barcodes: '🏷️' };
 
       const goTo = id => { setTab(id); setShowMore(false); };
 
@@ -9869,6 +9869,7 @@
         { id: 'browser', label: '瀏覽器', icon: '🌐' },
         { id: 'settings', label: '設定', icon: '⚙️' },
         { id: 'music', label: '音樂', icon: '🎧' },
+        { id: 'barcodes', label: '條碼管理', icon: '🏷️' },
       ];
       const saveStartupTab = () => {
         DB.set('startupTab', startupTab);
@@ -9899,7 +9900,7 @@
       const MOBILE_REDIRECT_URI = 'https://omniflow-oauth.s11327050.workers.dev/callback';
       const MOBILE_CLIENT_ID = 'CLIENT_ID_REMOVED';
       const DATA_KEYS = [
-        'transactions', 'categories', 'events', 'todos', 'notes', 'navOrder', 'bossMode', 'startupTab', 'timeFormat'
+        'transactions', 'categories', 'events', 'calendarEvents', 'todos', 'notes', 'omniflow_barcodes', 'navOrder', 'bossMode', 'startupTab', 'timeFormat'
       ];
       // --- States ---
       const [syncStatus, setSyncStatus] = useState('idle');
@@ -10062,7 +10063,7 @@
       /* 合併兩份 payload（以 _exportedAt 判斷陣列項目新舊）*/
       const mergePayloads = (local, cloud) => {
         const merged = { ...local.data };
-        const ARRAY_KEYS = ['transactions', 'categories', 'events', 'todos', 'notes', 'wheelItems', 'calcHistory', 'pomoHistory'];
+        const ARRAY_KEYS = ['transactions', 'categories', 'events', 'calendarEvents', 'todos', 'notes', 'omniflow_barcodes', 'wheelItems', 'calcHistory', 'pomoHistory'];
 
         // 將 'theme' 和 'customTheme' 從這裡移除
         const SCALAR_KEYS = ['navOrder', 'pomoSettings', 'bossMode', 'startupTab'];
@@ -10224,6 +10225,8 @@
         { k: 'todos', lbl: '待辦' },
         { k: 'notes', lbl: '筆記' },
         { k: 'events', lbl: '課表' },
+        { k: 'calendarEvents', lbl: '行事曆' },
+        { k: 'omniflow_barcodes', lbl: '條碼' },
       ];
 
       const getLocalPushCounts = () => {
@@ -10323,7 +10326,7 @@
         setTimeout(() => window.location.reload(), 1200);
       };
 
-      const clearAll = () => { ['transactions', 'categories', 'events', 'todos', 'notes', 'wheelItems'].forEach(k => localStorage.removeItem(k)); setConfirm(false); window.location.reload(); };
+      const clearAll = () => { ['transactions', 'categories', 'events', 'calendarEvents', 'todos', 'notes', 'omniflow_barcodes', 'wheelItems'].forEach(k => localStorage.removeItem(k)); setConfirm(false); window.location.reload(); };
       const clearBrowserData = () => {
         ['browserBookmarks'].forEach(k => localStorage.removeItem(k));
         /* 清除 webview cookie（Electron 環境）*/
@@ -10346,7 +10349,7 @@
       /* 導出數據 */
       const handleExport = () => {
         const EXPORT_KEYS = [
-          'transactions', 'categories', 'events', 'todos', 'notes', 'navOrder', 'bossMode', 'startupTab', 'timeFormat'
+          'transactions', 'categories', 'events', 'calendarEvents', 'todos', 'notes', 'omniflow_barcodes', 'navOrder', 'bossMode', 'startupTab', 'timeFormat'
         ];
         const payload = {
           _version: 'v1.6.9',
@@ -10417,6 +10420,8 @@
         { lbl: '記帳', val: (importPreview.data.transactions || []).length },
         { lbl: '待辦', val: (importPreview.data.todos || []).length },
         { lbl: '筆記', val: (importPreview.data.notes || []).length },
+        { lbl: '行事曆', val: (importPreview.data.calendarEvents || []).length },
+        { lbl: '條碼', val: (importPreview.data.omniflow_barcodes || []).length },
       ] : [];
 
       /* ── 拖曳排序（同時支援 Mouse drag & Touch，相容 iOS）── */
@@ -11168,6 +11173,8 @@
                   { k: 'todos', lbl: '待辦' },
                   { k: 'notes', lbl: '筆記' },
                   { k: 'events', lbl: '課表' },
+                  { k: 'calendarEvents', lbl: '行事曆' },
+                  { k: 'omniflow_barcodes', lbl: '條碼' },
                 ].map(({ k, lbl }) =>
                   h('div', { key: k, className: 'sync-merge-col' },
                     h('div', { className: 'sync-merge-col-title' }, lbl),

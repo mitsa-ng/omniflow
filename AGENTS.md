@@ -1,41 +1,23 @@
-# OmniFlow Agent Instructions
+# AGENTS.md — Opencode Minimal Loop
 
-## Dev Commands
-- `npm start` — Run Electron app in dev mode
-- `npm run build:win` — Build Windows installer (.exe, .msi)
-- `npm run build:mac` — Build macOS DMG
-- `npx cap sync android` — Sync Capacitor for Android
-- `npx cap sync ios` — Sync Capacitor for iOS
+These rules are loaded by opencode before loop work.
 
-## Architecture
-- **Desktop**: Electron (`main.js`)
-- **Mobile**: Capacitor (android/, ios/ dirs)
-- **Frontend**: `www/` (plain HTML/JS, not a framework)
-- **Entry point**: `main.js` (Electron main process)
+## Loop Mode
 
-## Build & CI
-- CI: `.github/workflows/build.yml` — builds Windows/macOS/Android/iOS on tags
-- Build outputs: `dist-electron/`
-- Android APK: `android/app/build/outputs/apk/debug/`
+- Start in L1 report-only mode.
+- Read `STATE.md` before any triage.
+- Update `STATE.md` after every loop run.
+- Do not edit source code until the human explicitly enables L2.
 
-## Development Workflow
-This project uses **Spectra** for spec-driven development:
-- Specs: `openspec/specs/`
-- Change proposals: `openspec/changes/`
-- Use `/spectra:*` skills for discussions, proposals, implementation, and archiving
+## Safety
 
-See `GEMINI.md` for Spectra workflow details.
+- Never push or merge without human approval.
+- Never edit `.env`, `.env.*`, `auth/`, `payments/`, `secrets/`, or `credentials/`.
+- Use a git worktree for every code-changing attempt.
+- Max 3 fix attempts per item; escalate after that.
 
-## OpenCode Skills
-Custom skills available in `.opencode/skills/`:
-- `/spectra:propose` — Create change proposal
-- `/spectra:apply` — Implement ready tasks
-- `/spectra:ingest` — Resume in-progress change
-- `/spectra:discuss` — Structured discussion
-- `/spectra:ask` — Query specs
-- `/spectra:archive` — Archive completed change
+## Verification
 
-## Env & Secrets
-- Google OAuth: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` env vars
-- Android signing: Requires `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` secrets in CI
-- Desktop uses localStorage + userData path for settings
+- For L2+ changes, dispatch a verifier sub-agent after implementation.
+- Run the project's documented tests before proposing a fix.
+- Record test evidence in `STATE.md`.
